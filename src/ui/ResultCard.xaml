@@ -1,0 +1,144 @@
+<!--
+    Template for one result card. Loaded once by PCScanner.ps1 and parsed per result (New-ResultCard).
+    Uses DynamicResource so brushes/styles resolve from MainWindow.xaml once the card is in the window.
+    Named elements are filled in from code; severity colours are applied from code too.
+    All text comes from src/lang/*.json: static captions via DynamicResource, the rest from code.
+-->
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        CornerRadius="8" BorderThickness="1" Margin="0,0,0,8"
+        Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="4"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border x:Name="Stripe" CornerRadius="7,0,0,7"/>
+
+        <StackPanel Grid.Column="1">
+            <!-- Header (click to expand) -->
+            <Border x:Name="HeaderArea" Padding="14,12" Cursor="Hand" CornerRadius="0,7,7,0">
+                <Border.Background>
+                    <SolidColorBrush Color="#00FFFFFF"/>
+                </Border.Background>
+                <Border.Triggers>
+                    <EventTrigger RoutedEvent="Border.MouseEnter">
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <ColorAnimation Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)" To="#0FFFFFFF" Duration="0:0:0.15"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                    <EventTrigger RoutedEvent="Border.MouseLeave">
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <ColorAnimation Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)" To="#00FFFFFF" Duration="0:0:0.2"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                </Border.Triggers>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="IconHost" Width="34" Height="34" CornerRadius="17" VerticalAlignment="Center">
+                        <TextBlock x:Name="SeverityIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}">
+                            <Run x:Name="CategoryRun" FontWeight="SemiBold"/><Run Text="  &#x00B7;  "/><Span x:Name="SummarySpan"/>
+                        </TextBlock>
+                        <!-- One line each. Always shown on problem cards, on other cards when expanded (Set-CardHintsVisible). -->
+                        <StackPanel x:Name="HintPanel" Margin="0,6,0,0" Visibility="Collapsed">
+                            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}">
+                                <Run Text="{DynamicResource card.hintWhy}" FontWeight="SemiBold"/><Run Text=" "/><Span x:Name="HintWhySpan"/>
+                            </TextBlock>
+                            <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}">
+                                <Run Text="{DynamicResource card.hintNext}" FontWeight="SemiBold"/><Run Text=" "/><Span x:Name="HintNextSpan"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </StackPanel>
+                    <!-- LIVE = read from this PC, MOCK = sample data -->
+                    <Border x:Name="SourceBadge" Grid.Column="2" CornerRadius="4" BorderThickness="1" Padding="5,0,5,1"
+                            Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="SourceText" FontSize="10" FontWeight="Bold"/>
+                    </Border>
+                    <Border x:Name="SeverityPill" Grid.Column="3" CornerRadius="10" Padding="10,2" VerticalAlignment="Center">
+                        <TextBlock x:Name="SeverityText" FontSize="11" FontWeight="SemiBold"/>
+                    </Border>
+                    <TextBlock x:Name="Chevron" Grid.Column="4" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                               FontSize="12" Margin="14,0,4,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}">
+                        <TextBlock.RenderTransform>
+                            <RotateTransform Angle="0"/>
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+                </Grid>
+            </Border>
+
+            <!-- Details (hidden until expanded) -->
+            <StackPanel x:Name="Details" Visibility="Collapsed" Margin="60,0,18,16">
+                <Border Height="1" Background="{DynamicResource StrokeBrush}" Margin="0,0,0,12"/>
+
+                <TextBlock x:Name="DetailsCaption" Text="{DynamicResource card.whatsWrong}" Style="{DynamicResource CaptionText}"/>
+                <TextBlock x:Name="DetailsText" TextWrapping="Wrap" Margin="0,4,0,12" Foreground="{DynamicResource TextBrush}"/>
+
+                <StackPanel x:Name="WhySection">
+                    <TextBlock Text="{DynamicResource card.whyMore}" Style="{DynamicResource CaptionText}"/>
+                    <TextBlock x:Name="WhyText" TextWrapping="Wrap" Margin="0,4,0,12" Foreground="{DynamicResource TextBrush}"/>
+                </StackPanel>
+
+                <StackPanel x:Name="StepsSection">
+                    <TextBlock Text="{DynamicResource card.howToFix}" Style="{DynamicResource CaptionText}"/>
+                    <StackPanel x:Name="StepsPanel" Margin="0,8,0,6"/>
+                </StackPanel>
+
+                <StackPanel x:Name="CommandSection">
+                    <TextBlock x:Name="CommandCaption" Text="{DynamicResource card.command}" Style="{DynamicResource CaptionText}" Margin="0,4,0,0"/>
+                    <Border Background="{DynamicResource CodeBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                            CornerRadius="6" Padding="10,6,6,6" Margin="0,6,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="CommandText" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                     Foreground="#E6E6E6" CaretBrush="#E6E6E6" SelectionBrush="{DynamicResource AccentBrush}"
+                                     FontFamily="Cascadia Mono, Consolas" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <Button x:Name="CopyButton" Grid.Column="1" Style="{DynamicResource GhostButton}" Margin="8,0,0,0" VerticalAlignment="Top"
+                                    ToolTip="{DynamicResource card.copyTip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8C8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="CopyLabel" Text="{DynamicResource card.copy}"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- MOCK cards: FixButton = demo dialog. LIVE cards: real fixes from the allowlist are added
+                     to FixButtons from code (src\fixes\Fixes.ps1). FixStatus shows the last outcome. -->
+                <StackPanel x:Name="FixRow" Margin="0,14,0,0">
+                    <WrapPanel x:Name="FixButtons">
+                        <Button x:Name="FixButton" Style="{DynamicResource AccentButton}" Margin="0,0,8,6">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE90F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="{DynamicResource card.fixNow}"/>
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                    <TextBlock x:Name="FixStatus" Margin="0,2,0,0" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextTertiaryBrush}"/>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Border>

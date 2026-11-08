@@ -1,0 +1,240 @@
+{
+  "_comment": "Severity thresholds of PC Scanner. Change a 'value', save, restart PC Scanner. If this file is missing or broken, or a value is not a number >= 0, the built-in default is used and a warning is written to logs\\pcscanner-*.log. Card texts show these values automatically. 'description' = what the value does, 'source' = why this value was chosen.",
+
+  "disk": {
+    "criticalFreeGB":      { "value": 10, "description": "Free space on a drive below this many GB = Critical.",
+                             "source": "Windows updates need roughly 10 GB of free space; below that updates and apps start failing." },
+    "warningFreeGB":       { "value": 25, "description": "Free space below this many GB = Warning.",
+                             "source": "Room for one feature update plus temp files; IT feedback: big disks were flagged too early by % alone." },
+    "warningFreePercent":  { "value": 10, "description": "Free space below this % of the drive = Warning (never Critical on its own).",
+                             "source": "Common admin rule of thumb (10% free); on big disks GB is the better measure, so % only warns." },
+    "wearWarningPercent":  { "value": 80, "description": "SSD wear (Get-StorageReliabilityCounter) above this % = Warning.",
+                             "source": "Leaves ~20% of rated write endurance to plan a replacement." },
+    "minDataDriveGB":      { "value": 8, "description": "A fixed drive (other than the Windows drive) smaller than this many GB is not judged by the free-space rules (shown as Info).",
+                             "source": "OEM tool and old boot partitions are a few GB; real data drives are much larger." },
+    "temperatureWarningC": { "value": 70, "description": "Disk temperature above this many degrees Celsius = Warning.",
+                             "source": "NVMe SSDs normally run 40-70 C under load and throttle around 70-80 C (vendor specs)." }
+  },
+
+  "battery": {
+    "warningHealthPercent":  { "value": 70, "description": "Battery health (full charge / design capacity) below this % = Warning.",
+                               "source": "Noticeably shorter runtime; many vendors consider < 70-80% worn." },
+    "criticalHealthPercent": { "value": 50, "description": "Battery health below this % = Critical.",
+                               "source": "Half the original runtime; laptop may switch off before 0% - time to replace." }
+  },
+
+  "defender": {
+    "signatureWarningDays":  { "value": 7,  "description": "Antivirus signatures older than this many days = Warning.",
+                               "source": "Defender updates several times a day, but a laptop that was off for a week should not be flagged right after boot." },
+    "signatureCriticalDays": { "value": 14, "description": "Antivirus signatures older than this many days = Critical.",
+                               "source": "Two weeks without updates on a PC that is in use means updating is broken." },
+    "quickScanWarningDays":  { "value": 30, "description": "Last Defender quick scan older than this many days (or never) = Warning.",
+                               "source": "The scheduled scan runs only when the PC is idle, so home PCs often skip it; real-time protection matters more." },
+    "threatHistoryDays":     { "value": 30, "description": "How many days back Defender detections are listed.",
+                               "source": "One month of history, same as the update cycle." }
+  },
+
+  "updates": {
+    "warningDays":  { "value": 40, "description": "Last successful Windows update older than this many days = Warning.",
+                      "source": "Patch Tuesday is every 28-35 days; 40 days = one monthly security update was missed." },
+    "criticalDays": { "value": 70, "description": "Last successful Windows update older than this many days = Critical.",
+                      "source": "70 days = at least two monthly security updates are missing." },
+    "downloadCacheOfferGB": { "value": 1, "description": "\"Clean Windows Update download cache\" is offered only when the folder Windows\\SoftwareDistribution\\Download is larger than this many GB.",
+                              "source": "Below 1 GB cleaning frees too little to be worth stopping Windows Update." },
+    "workPatchDays": { "value": 14, "description": "Work PC: Warning when the monthly security update (second Tuesday) came out more than this many days ago and nothing was installed since it came out.",
+                       "source": "Cyber Essentials asks for critical updates within 14 days of release. Counted from the release: \"14 days since the last install\" would flag every fully patched PC for half of each month." },
+    "failedDays":    { "value": 30, "description": "Failed Windows updates (WindowsUpdateClient event 20) from the last this many days are shown.",
+                       "source": "One monthly update cycle; older failures have usually been replaced by a newer update." }
+  },
+
+  "network": {
+    "latencyWarningMs":         { "value": 150,   "description": "Average internet ping (1.1.1.1, 8.8.8.8) above this many ms = Warning.",
+                                  "source": "Above ~150 ms calls and video meetings start to lag (ITU-T G.114 one-way guideline)." },
+    "packetLossWarningPercent": { "value": 15,    "description": "Packet loss above this % = Warning.",
+                                  "source": "With 8 internet pings: 1 lost (12.5%) is normal on Wi-Fi, 2 or more lost (25%) is a problem." },
+    "pingsPerTarget":           { "value": 4,     "description": "Pings sent to each target (gateway, 1.1.1.1, 8.8.8.8); all are sent at the same time.",
+                                  "source": "4 x 2 internet targets = 8 pings, enough to tell one lost packet from real loss." },
+    "wifiSignalWarningPercent": { "value": 40,    "description": "Wi-Fi signal below this % = Warning.",
+                                  "source": "About -70 dBm; below that speed drops and the connection breaks up." },
+    "pingTimeoutMs":            { "value": 1000,  "description": "Timeout of one ping in ms.",
+                                  "source": "Technical limit, not a rating." },
+    "dnsTimeoutMs":             { "value": 4000,  "description": "Longest wait for the DNS test in ms.",
+                                  "source": "Technical limit, not a rating." },
+    "checkTimeoutMs":           { "value": 10000, "description": "The whole network check is stopped after this many ms.",
+                                  "source": "Technical limit, not a rating." }
+  },
+
+  "time": {
+    "offsetWarningSec":  { "value": 60,  "description": "Clock difference to internet time above this many seconds = Warning.",
+                           "source": "Early warning well before sign-in problems start." },
+    "offsetCriticalSec": { "value": 300, "description": "Clock difference above this many seconds = Critical.",
+                           "source": "Kerberos (domain sign-in) refuses clocks more than 5 minutes apart." }
+  },
+
+  "stability": {
+    "periodDays":           { "value": 30, "description": "How many days back blue screens, unexpected shutdowns and crash dumps are checked (Quick and Full scan).",
+                              "source": "One month shows a pattern; older events are usually already fixed." },
+    "bsodRecentDays":       { "value": 7,  "description": "Any blue screen within this many days = Critical.",
+                              "source": "A crash this week is an active problem." },
+    "bsodCriticalCount":    { "value": 2,  "description": "This many blue screens or more within the period = Critical; fewer (and none recent) = Warning.",
+                              "source": "One old crash can be a one-off; repeated crashes point to a driver or hardware fault." },
+    "shutdownWarningCount": { "value": 3,  "description": "This many unexpected shutdowns or more within the period = Warning; fewer = Info.",
+                              "source": "1-2 are often the user holding the power button on a frozen PC; 3+ suggests power, heat or crash problems." },
+    "crashDays":            { "value": 7,  "description": "Program crashes (Application Error events) from the last this many days are counted.",
+                              "source": "One working week: shows what crashes now, before you even talk to the user." },
+    "crashWarningCount":    { "value": 5,  "description": "One program crashing this many times or more within crashDays = Warning; fewer = Info.",
+                              "source": "About once per working day means the user is really affected; one or two crashes a week happen on healthy PCs." }
+  },
+
+  "drivers": {
+    "maxDeviceCards": { "value": 10, "description": "At most this many problem-device cards are shown (the rest is logged).",
+                        "source": "Display limit, not a rating." }
+  },
+
+  "performance": {
+    "uptimeWarningDays":   { "value": 7,    "description": "Not restarted for more than this many days = Warning.",
+                             "source": "Many \"slow PC\" tickets are solved by a restart; updates and drivers also need one regularly." },
+    "ramWarningPercent":   { "value": 85,   "description": "Memory in use above this % at the moment of the scan = Warning.",
+                             "source": "Above ~85 % Windows starts moving memory to the page file and programs slow down." },
+    "ramCriticalPercent":  { "value": 95,   "description": "Memory in use above this % = Critical.",
+                             "source": "Almost no free memory: programs freeze or close." },
+    "cpuWarningPercent":   { "value": 85,   "description": "Average CPU use over the sample above this % = Warning.",
+                             "source": "A PC that stays above ~85 % without the user doing anything heavy feels slow." },
+    "cpuSampleSeconds":    { "value": 5,    "description": "How many seconds CPU use is measured.",
+                             "source": "Long enough to smooth out short spikes, short enough for a quick scan." },
+    "startupWarningCount": { "value": 25,   "description": "More enabled startup programs than this = Warning.",
+                             "source": "Store apps are counted too, as in Task Manager, and a modern Windows PC has many of them, so a limit for Run keys and Startup folders alone (15) warned on normal PCs." },
+    "smallRamGB":          { "value": 8,    "description": "PCs with this much RAM or less need a page file.",
+                             "source": "With 8 GB or less, programs fail when memory runs out and there is no page file." },
+    "minPagefileMB":       { "value": 2048, "description": "A manually set page file smaller than this many MB on a small-RAM PC = Warning.",
+                             "source": "Below ~2 GB the page file can run full on a PC with little RAM." }
+  },
+
+  "audio": {
+    "silentVolumePercent": { "value": 1, "description": "The default speaker's volume below this % counts as silent = Warning (like muted).",
+                             "source": "At 0 % nothing can be heard - a common \"no sound\" ticket." }
+  },
+
+  "office": {
+    "dataFileWarningGB":   { "value": 40, "description": "An Outlook data file (OST / PST) larger than this many GB = Warning.",
+                             "source": "Outlook's default size limit for OST / PST files is 50 GB; at the limit Outlook stops receiving and saving mail, and large files make it slow." },
+    "teamsCacheWarningGB": { "value": 2,  "description": "Teams cache folders larger than this many GB in total = Warning (offers \"Clear Teams cache\").",
+                             "source": "A healthy Teams cache is a few hundred MB; several GB usually means an old, damaged cache - Microsoft's first step for Teams problems is clearing it." }
+  },
+
+  "onedrive": {
+    "longPathChars":        { "value": 400, "description": "A file whose path inside a OneDrive folder has this many characters or more counts as \"too long to sync\" = Warning.",
+                              "source": "Microsoft's limit for OneDrive and SharePoint: the whole decoded path, including the file name, can be at most 400 characters; longer ones are not synced." },
+    "conflictWarningCount": { "value": 10, "description": "This many OneDrive conflict copies (\"<name>-<PC name>.<ext>\") or more = Warning; fewer = Info.",
+                              "source": "One or two conflict copies happen when a file was edited on two PCs; ten or more means sync keeps failing or several people overwrite each other's files." },
+    "scanBudgetMs":         { "value": 5000, "description": "Time in milliseconds the OneDrive folders may be walked for conflict copies and long paths; after that the counts are shown as \"at least\".",
+                              "source": "Keeps the scan inside its 30 s limit on large libraries; five seconds covers tens of thousands of files on an SSD." }
+  },
+
+  "search": {
+    "indexWarningGB": { "value": 20, "description": "A Windows Search index database larger than this many GB = Warning (offers \"Rebuild Windows Search index\").",
+                        "source": "A normal index is a few hundred MB to a few GB; tens of GB is the known 'Windows.edb grows huge' problem (often with large Outlook mailboxes) that a rebuild fixes." },
+    "errorDays":      { "value": 7, "description": "Windows Search errors in the Application log within this many days are counted on the Windows Search card (Info).",
+                        "source": "One week shows a current problem without counting errors that were already fixed by a restart or an update." }
+  },
+
+  "browser": {
+    "cacheWarningGB": { "value": 2, "description": "Cache folders (Cache, Code Cache, GPUCache) of one browser, all its profiles together, larger than this many GB = Warning.",
+                        "source": "Edge and Chrome keep their cache to a few hundred MB per profile; several GB means many profiles or a cache that is no longer trimmed, a common cause of 'site will not load' after a website change." }
+  },
+
+  "printers": {
+    "stuckJobMinutes": { "value": 60, "description": "A print job waiting longer than this many minutes (or with an error status) = Warning.",
+                         "source": "A normal job prints within minutes; one still waiting after an hour blocks every job behind it." }
+  },
+
+  "repair": {
+    "minFreeGB": { "value": 10, "description": "\"Repair Windows system files\" starts only with at least this many GB free on the system drive.",
+                   "source": "DISM /RestoreHealth downloads and unpacks repair files; Microsoft recommends several GB of free space." }
+  },
+
+  "security": {
+    "screenLockMaxMinutes": { "value": 15, "description": "The PC must lock itself after at most this many minutes without use (machine inactivity limit or password-protected screen saver); longer or none = Warning on a Work PC, Info on a Home PC.",
+                              "source": "Cyber Essentials asks for devices to lock when unattended; 15 minutes is the common limit in UK guidance (NCSC device guidance, CIS benchmark)." }
+  },
+
+  "support": {
+    "warnDaysBefore": { "value": 90, "description": "Windows or Office whose end of support is less than this many days away = Warning.",
+                        "source": "About one quarter: enough time to plan a feature update or a new PC before security updates stop." }
+  },
+
+  "account": {
+    "tempProfileEventDays": { "value": 30, "description": "User Profile Service events 1511 / 1515 (signed in with a temporary profile) from the last this many days are counted.",
+                              "source": "Same period as the Stability check: long enough to catch a problem that comes back, short enough to ignore one that was already fixed." },
+    "passwordWarningDays":  { "value": 14, "description": "Domain password expires in this many days or fewer = Warning (domain PCs only, while a domain controller answers).",
+                              "source": "Windows itself starts reminding 5-14 days before (policy 'Prompt user to change password before expiration'); 14 days leaves time to change it in the office, before VPN or Outlook stop working." },
+    "passwordCriticalDays": { "value": 3, "description": "Domain password expires in this many days or fewer (or has expired) = Critical.",
+                              "source": "A weekend plus a day: after that the password can run out while the user is away from the office, where it cannot be changed without VPN." },
+    "oldProfileDays":       { "value": 90, "description": "A user profile not used for this many days counts as old (its number and size are shown).",
+                              "source": "One quarter: covers holidays and part-time staff on shared PCs; Microsoft's 'Delete user profiles older than' policy is often set to 60-180 days." },
+    "oldProfilesWarningGB": { "value": 20, "description": "Old profiles taking this many GB or more in total = Warning (less = Info).",
+                              "source": "Twice the space Windows updates need (disk.criticalFreeGB): worth cleaning up on a shared PC." }
+  },
+
+  "access": {
+    "connectTimeoutMs": { "value": 1500, "description": "Time limit for the connection tests to proxies and mapped-drive file servers (all run at the same time).",
+                          "source": "A server on the same network answers within milliseconds and over VPN within a few hundred; 1.5 s keeps the whole check under a few seconds when nothing answers." }
+  },
+
+  "hardware": {
+    "recentDays":               { "value": 7, "description": "A WHEA hardware error, or a disk bad block / paging error / file system damage event, within this many days = Critical (older ones = Warning). The period itself is stability.periodDays.",
+                                  "source": "Same as a recent blue screen (stability.bsodRecentDays): an error this week is a part that is still failing, not a one-off that was already fixed." },
+    "diskErrorCriticalCount":   { "value": 10, "description": "This many disk / NTFS error and warning events (disk 7, 11, 51, 153; Ntfs 55, 98) or more within the period = Critical, even when none is recent.",
+                                  "source": "One or two retried requests (disk 153) happen after sleep or with a loose USB disk; ten in a month is a pattern that usually comes before SMART reports the disk as failing." },
+    "throttleEventSeconds":     { "value": 600, "description": "A Kernel-Processor-Power 37 report (firmware limited the CPU) of this many seconds or more counts as a long limit = Warning. Shorter reports are not a problem.",
+                                  "source": "Many laptops write event 37 at every start-up with the 1-2 minutes of the boot; ten minutes or more means the CPU was held back during real work (heat, a weak charger or a firmware power limit)." },
+    "throttleLoadPercent":      { "value": 50, "description": "The CPU clock measured now is only judged when the CPU load is this many percent or more.",
+                                  "source": "An idle CPU slows down on purpose to save power, so a low clock at low load means nothing." },
+    "throttleBelowBasePercent": { "value": 80, "description": "Under load, a CPU clock below this many percent of its base clock = throttled now (Warning on mains power, Info on battery).",
+                                  "source": "Under load a healthy CPU runs at or above its base clock (turbo). Below 80 % of base under load is the classic sign of heat or power throttling; on battery the power plan may do it on purpose." },
+    "clockSampleSeconds":       { "value": 3, "description": "For how many seconds the CPU clock and load are measured (one sample per second).",
+                                  "source": "Long enough to smooth out one busy second, short enough to keep the scan fast." },
+    "biosWarningYears":         { "value": 3, "description": "A BIOS / UEFI released this many years ago or more = Warning on a Work PC, Info on a Home PC.",
+                                  "source": "Vendors fix firmware security holes (CPU microcode, Secure Boot revocations) and dock / USB-C problems in BIOS updates; three years without one usually means several missed fixes, or a model that is no longer supported." }
+  },
+
+  "hygiene": {
+    "eventDays":             { "value": 7,  "description": "Group policy errors (GroupPolicy 1129, 1055, 1058) from the last this many days are counted (Info).",
+                               "source": "Group policy refreshes every 90 minutes; one week shows a current problem without old ones from a trip away from the office." },
+    "certWarningDays":       { "value": 30, "description": "A computer certificate that expires within this many days = Warning.",
+                               "source": "Auto-enrolment renews certificates weeks before they expire, so a certificate this close to its end is usually not being renewed; 30 days leaves time to ask IT before corporate Wi-Fi (802.1X) or VPN stop." },
+    "certExpiredIgnoreDays": { "value": 90, "description": "A computer certificate that expired longer ago than this many days is ignored as a leftover; a more recent one = Warning.",
+                               "source": "Windows keeps old certificates in the store. A certificate that was in use would have caused a ticket within one quarter." }
+  },
+
+  "supportDates": {
+    "_comment": "End of support (last security update) per Windows build and Office version, yyyy-MM-dd. Not numbers: PC Scanner reads them as dates. Add a new Windows release as a new build entry (CurrentBuild in HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion); a build NEWER than every build listed here is treated as an Insider / preview build. homePro = Home, Pro, Pro Education, Pro for Workstations; enterprise = Enterprise, Education, IoT Enterprise; ltsc = Enterprise LTSC / LTSB. A broken date falls back to PC Scanner's built-in copy (logged).",
+    "windows": {
+      "10240": { "name": "Windows 10 1507 (2015 LTSB)", "homePro": "2017-05-09", "enterprise": "2017-05-09", "ltsc": "2025-10-14", "source": "learn.microsoft.com/lifecycle/products/windows-10-2015-ltsb" },
+      "14393": { "name": "Windows 10 1607 (2016 LTSB)", "homePro": "2018-04-10", "enterprise": "2019-04-09", "ltsc": "2026-10-13", "source": "learn.microsoft.com/lifecycle/products/windows-10-2016-ltsb" },
+      "17763": { "name": "Windows 10 1809 (LTSC 2019)", "homePro": "2020-11-10", "enterprise": "2021-05-11", "ltsc": "2029-01-09", "source": "learn.microsoft.com/lifecycle/products/windows-10-enterprise-ltsc-2019" },
+      "18362": { "name": "Windows 10 1903", "homePro": "2020-12-08", "enterprise": "2020-12-08", "source": "learn.microsoft.com/lifecycle/products/windows-10-home-and-pro" },
+      "18363": { "name": "Windows 10 1909", "homePro": "2021-05-11", "enterprise": "2022-05-10", "source": "learn.microsoft.com/lifecycle/products/windows-10-enterprise-and-education" },
+      "19041": { "name": "Windows 10 2004", "homePro": "2021-12-14", "enterprise": "2021-12-14", "source": "learn.microsoft.com/lifecycle/products/windows-10-home-and-pro" },
+      "19042": { "name": "Windows 10 20H2", "homePro": "2022-05-10", "enterprise": "2023-05-09", "source": "learn.microsoft.com/lifecycle/products/windows-10-enterprise-and-education" },
+      "19043": { "name": "Windows 10 21H1", "homePro": "2022-12-13", "enterprise": "2022-12-13", "source": "learn.microsoft.com/lifecycle/products/windows-10-home-and-pro" },
+      "19044": { "name": "Windows 10 21H2 (LTSC 2021)", "homePro": "2023-06-13", "enterprise": "2024-06-11", "ltsc": "2027-01-12", "source": "learn.microsoft.com/lifecycle/products/windows-10-enterprise-ltsc-2021" },
+      "19045": { "name": "Windows 10 22H2", "homePro": "2025-10-14", "enterprise": "2025-10-14", "source": "learn.microsoft.com/lifecycle/products/windows-10-home-and-pro (Extended Security Updates are not detected)" },
+      "22000": { "name": "Windows 11 21H2", "homePro": "2023-10-10", "enterprise": "2024-10-08", "source": "learn.microsoft.com/lifecycle/products/windows-11-home-and-pro" },
+      "22621": { "name": "Windows 11 22H2", "homePro": "2024-10-08", "enterprise": "2025-10-14", "source": "learn.microsoft.com/lifecycle/products/windows-11-enterprise-and-education" },
+      "22631": { "name": "Windows 11 23H2", "homePro": "2025-11-11", "enterprise": "2026-11-10", "source": "learn.microsoft.com/lifecycle/products/windows-11-enterprise-and-education" },
+      "26100": { "name": "Windows 11 24H2 (LTSC 2024)", "homePro": "2026-10-13", "enterprise": "2027-10-12", "ltsc": "2029-10-09", "source": "learn.microsoft.com/lifecycle/products/windows-11-home-and-pro; .../windows-11-enterprise-ltsc-2024" },
+      "26200": { "name": "Windows 11 25H2", "homePro": "2027-10-12", "enterprise": "2028-10-10", "source": "learn.microsoft.com/lifecycle/products/windows-11-home-and-pro" },
+      "26300": { "name": "Windows 11 26H2", "homePro": "2028-10-10", "enterprise": "2029-10-09", "source": "learn.microsoft.com/windows/release-health/windows11-release-information" },
+      "28000": { "name": "Windows 11 26H1", "homePro": "2028-03-14", "enterprise": "2029-03-13", "source": "learn.microsoft.com/windows/release-health/windows11-release-information" }
+    },
+    "office": {
+      "2010": { "name": "Office 2010", "end": "2020-10-13", "source": "learn.microsoft.com/lifecycle/products/microsoft-office-2010" },
+      "2013": { "name": "Office 2013", "end": "2023-04-11", "source": "learn.microsoft.com/lifecycle/products/microsoft-office-2013" },
+      "2016": { "name": "Office 2016", "end": "2025-10-14", "source": "learn.microsoft.com/lifecycle/products/microsoft-office-2016" },
+      "2019": { "name": "Office 2019", "end": "2025-10-14", "source": "learn.microsoft.com/lifecycle/products/office-2019" },
+      "2021": { "name": "Office 2021 / LTSC 2021", "end": "2026-10-13", "source": "learn.microsoft.com/lifecycle/products/office-2021" },
+      "2024": { "name": "Office 2024 / LTSC 2024", "end": "2029-10-09", "source": "learn.microsoft.com/lifecycle/products/office-2024" }
+    }
+  }
+}

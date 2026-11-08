@@ -1,0 +1,46 @@
+﻿<!--
+    "About" (Show-AboutDialog in src\PCScanner.ps1): name, version ($script:AppVersion), author, what PC Scanner does
+    and what it never does. Styles and texts come from MainWindow.xaml (merged in from code), so they use DynamicResource.
+-->
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="520" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#2B2B2B" Foreground="#F3F3F3"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
+    <StackPanel Margin="24,22,24,20">
+        <StackPanel Orientation="Horizontal">
+            <!-- the logo of the main window (its icon), not a picture of its own -->
+            <Image x:Name="LogoImage" Width="44" Height="44" Margin="0,0,14,0" VerticalAlignment="Center"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{DynamicResource about.name}" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock x:Name="VersionText" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Text="{DynamicResource about.tagline}" Margin="0,16,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+        <TextBlock Text="{DynamicResource about.author}" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+        <Border Margin="0,16,0,0" Padding="14,10" CornerRadius="6" Background="{DynamicResource InsetBrush}">
+            <StackPanel>
+                <TextBlock Text="{DynamicResource about.doesTitle}" Style="{DynamicResource CaptionText}" Foreground="{DynamicResource OKBrush}"/>
+                <StackPanel x:Name="DoesPanel" Margin="0,6,0,0"/>
+            </StackPanel>
+        </Border>
+        <Border Margin="0,8,0,0" Padding="14,10" CornerRadius="6" Background="{DynamicResource InsetBrush}">
+            <StackPanel>
+                <TextBlock Text="{DynamicResource about.doesNotTitle}" Style="{DynamicResource CaptionText}" Foreground="{DynamicResource WarningBrush}"/>
+                <StackPanel x:Name="DoesNotPanel" Margin="0,6,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="{DynamicResource about.github}" Margin="0,14,0,0" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"/>
+        <TextBlock Text="{DynamicResource about.copyright}" Margin="0,2,0,0" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button x:Name="CloseButton" IsCancel="True" IsDefault="True" MinWidth="110">
+                <TextBlock Text="{DynamicResource about.close}"/>
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</Window>

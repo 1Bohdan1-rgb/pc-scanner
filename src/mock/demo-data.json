@@ -1,0 +1,234 @@
+{
+  "_comment": "DEMO DATA - only used by the hidden -Demo mode (Start.bat /demo) for screenshots. Never used in a normal scan. Results reuse the real result texts: textKey + args.",
+  "system": {
+    "computer": {
+      "Name": "DESKTOP-DEMO01",
+      "User": "CONTOSO\\j.doe",
+      "Manufacturer": "Dell",
+      "Model": "Latitude 5420",
+      "Domain": "contoso.local",
+      "Workgroup": null,
+      "EntraJoined": true,
+      "EntraRegistered": false,
+      "Tenant": "Contoso Ltd"
+    },
+    "windows": {
+      "Name": "Windows 11 Pro",
+      "Version": "24H2",
+      "Build": "26100.2314",
+      "Architecture": "64-bit"
+    },
+    "battery": {
+      "Present": true,
+      "Percent": 78,
+      "State": "charging"
+    },
+    "network": {
+      "primary": {
+        "Name": "Wi-Fi",
+        "Type": "wifi",
+        "IPv4": "192.168.1.42",
+        "Gateway": "192.168.1.1",
+        "Index": 12
+      },
+      "wifi": {
+        "Ssid": "Contoso-Office",
+        "SignalPercent": 72
+      }
+    },
+    "disks": [
+      {
+        "drive": "C:",
+        "label": "Windows",
+        "sizeGB": 237.0,
+        "freeGB": 4.1,
+        "freePercent": 1.7
+      },
+      {
+        "drive": "D:",
+        "label": "Data",
+        "sizeGB": 931.5,
+        "freeGB": 402.7,
+        "freePercent": 43.2
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": "disk-space-C",
+      "checkId": "disk",
+      "severity": "Critical",
+      "textKey": "diskSpaceCritical",
+      "args": {
+        "drive": "C:",
+        "label": "Windows",
+        "free": 4.1,
+        "size": 237.0,
+        "freePct": 1.7
+      },
+      "command": "Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID='C:'\""
+    },
+    {
+      "id": "disk-health-0",
+      "checkId": "disk",
+      "severity": "OK",
+      "textKey": "diskHealthOK",
+      "args": {
+        "name": "SK hynix PC711",
+        "media": "@disk.media.SSD",
+        "bus": "NVMe",
+        "health": "@disk.health.Healthy",
+        "status": "OK",
+        "size": 256.0,
+        "drives": "C:, D:"
+      },
+      "command": "Get-PhysicalDisk"
+    },
+    {
+      "id": "stab-1-bsod",
+      "checkId": "stability",
+      "severity": "Critical",
+      "textKey": "stabBsod",
+      "args": {
+        "count": 3,
+        "days": 7,
+        "last": "2026-10-26 09:12",
+        "code": "0x0000009F",
+        "name": "DRIVER_POWER_STATE_FAILURE",
+        "meaning": "@stop.x9F",
+        "list": "2026-10-26 09:12 0x0000009F; 2026-10-24 18:40 0x0000009F; 2026-10-22 08:05 0x0000009F"
+      },
+      "command": "Get-WinEvent -FilterHashtable @{ LogName='System'; Id=1001; StartTime=(Get-Date).AddDays(-7) }"
+    },
+    {
+      "id": "drv-demo-wifi",
+      "checkId": "drivers",
+      "severity": "Critical",
+      "textKey": "drvProblem",
+      "args": {
+        "name": "Intel(R) Wireless-AC 9560",
+        "class": "@drv.class.Net",
+        "code": 10,
+        "meaning": "@drv.code.10",
+        "id": "PCI\\VEN_8086&DEV_A370"
+      },
+      "command": "Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0'"
+    },
+    {
+      "id": "def-2-signatures",
+      "checkId": "defender",
+      "severity": "Warning",
+      "textKey": "defSigOld",
+      "args": {
+        "date": "2026-10-22 06:10",
+        "days": 5,
+        "version": "1.461.0.0"
+      },
+      "command": "Get-MpComputerStatus"
+    },
+    {
+      "id": "wu-1-last",
+      "checkId": "updates",
+      "severity": "Warning",
+      "textKey": "wuLastOld",
+      "args": {
+        "date": "2026-09-10",
+        "days": 47,
+        "name": "2026-09 Cumulative Update (KB5124010)"
+      },
+      "command": "Get-HotFix"
+    },
+    {
+      "id": "bat-1-health",
+      "checkId": "battery",
+      "severity": "Warning",
+      "textKey": "batHealthWorn",
+      "args": {
+        "health": 61,
+        "full": 30.5,
+        "design": 50.0,
+        "cycles": 612,
+        "name": "DELL 7FHHV",
+        "source": "@bat.source.wmi"
+      },
+      "command": "Get-CimInstance -Namespace root\\wmi -ClassName BatteryFullChargedCapacity"
+    },
+    {
+      "id": "net-4-internet",
+      "checkId": "network",
+      "severity": "OK",
+      "textKey": "netInternetOK",
+      "args": {
+        "ms": 9,
+        "loss": 0,
+        "t1": "1.1.1.1",
+        "r1": 2,
+        "s1": 2,
+        "t2": "8.8.8.8",
+        "r2": 2,
+        "s2": 2
+      },
+      "command": "Test-Connection 1.1.1.1"
+    },
+    {
+      "id": "net-5-dns",
+      "checkId": "dns",
+      "sortGroup": "network",
+      "severity": "OK",
+      "textKey": "netDnsOK",
+      "args": {
+        "name": "microsoft.com",
+        "ip": "20.70.246.20",
+        "ms": 18,
+        "dns": "192.168.1.1"
+      },
+      "command": "Resolve-DnsName microsoft.com",
+      "producedBy": "network"
+    },
+    {
+      "id": "time-1-offset",
+      "checkId": "time",
+      "severity": "Warning",
+      "textKey": "timeOffsetWarn",
+      "args": {
+        "offset": "4 min 12 s",
+        "server": "time.windows.com",
+        "ahead": "@time.ahead"
+      },
+      "command": "w32tm /stripchart /computer:time.windows.com /samples:1 /dataonly"
+    },
+    {
+      "id": "enc-1",
+      "checkId": "bitlocker",
+      "severity": "Critical",
+      "textKey": "encSuspended",
+      "args": {
+        "drive": "C:",
+        "edition": "Professional",
+        "percent": 100.0
+      },
+      "command": "Get-BitLockerVolume -MountPoint C: | Select-Object MountPoint, VolumeStatus, ProtectionStatus"
+    },
+    {
+      "id": "join-1",
+      "checkId": "identity",
+      "severity": "OK",
+      "textKey": "joinHybrid",
+      "args": {
+        "domain": "contoso.local",
+        "tenant": "Contoso Ltd"
+      },
+      "command": "dsregcmd /status"
+    },
+    {
+      "id": "sys-1",
+      "checkId": "integrity",
+      "severity": "Warning",
+      "textKey": "sysRepairable",
+      "args": {
+        "state": "Repairable"
+      },
+      "command": "Repair-WindowsImage -Online -CheckHealth"
+    }
+  ]
+}

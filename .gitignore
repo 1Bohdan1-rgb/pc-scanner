@@ -1,0 +1,17 @@
+# Generated output - keep the folders, ignore their content
+reports/*
+!reports/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# Per-user settings (language), written next to Start.bat
+settings.json
+
+# Startup items switched off by PC Scanner (names, per PC), written next to Start.bat
+startup-changes.json
+
+# The built agent, which can hold a server's address and key (tools\Build-Agent.ps1)
+dist/
+
+# Archives: a packed agent or a copy of the project (pcs-agent.zip) is never committed
+*.zip

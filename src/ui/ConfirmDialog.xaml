@@ -1,0 +1,50 @@
+﻿<!--
+    Confirmation / information dialog of the fix framework (Show-ConfirmDialog in src\fixes\Fixes.ps1).
+    Styles and texts come from MainWindow.xaml (merged in from code), so they use DynamicResource.
+    "Run" is deliberately not the default button: Enter must not start a fix by accident.
+-->
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#2B2B2B" Foreground="#F3F3F3"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
+    <StackPanel Margin="24,20,24,20">
+        <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="MessageText" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+
+        <Border x:Name="NotesBox" Margin="0,14,0,0" Padding="12,8" CornerRadius="6" Background="{DynamicResource InsetBrush}">
+            <StackPanel x:Name="NotesPanel"/>
+        </Border>
+
+        <StackPanel x:Name="CommandSection" Margin="0,14,0,0">
+            <TextBlock Text="{DynamicResource dialog.command}" Style="{DynamicResource CaptionText}"/>
+            <Border Background="{DynamicResource CodeBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                    CornerRadius="6" Padding="10,8" Margin="0,6,0,0">
+                <TextBox x:Name="CommandText" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                         Foreground="#E6E6E6" CaretBrush="#E6E6E6" SelectionBrush="{DynamicResource AccentBrush}"
+                         FontFamily="Cascadia Mono, Consolas" FontSize="12.5" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
+
+        <StackPanel x:Name="ChecksPanel" Margin="0,16,0,0" Visibility="Collapsed"/>
+
+        <StackPanel x:Name="ChoiceSection" Margin="0,16,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="ChoiceCaption" Style="{DynamicResource CaptionText}"/>
+            <WrapPanel x:Name="ChoicePanel" Margin="0,6,0,0"/>
+        </StackPanel>
+
+        <CheckBox x:Name="OptionCheck" Margin="0,16,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="OptionText" TextWrapping="Wrap"/>
+        </CheckBox>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+            <Button x:Name="CancelButton" IsCancel="True" MinWidth="110">
+                <TextBlock x:Name="CancelText"/>
+            </Button>
+            <Button x:Name="ConfirmButton" Style="{DynamicResource AccentButton}" Margin="8,0,0,0" MinWidth="110">
+                <TextBlock x:Name="ConfirmText"/>
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</Window>

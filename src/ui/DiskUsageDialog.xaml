@@ -1,0 +1,59 @@
+<!--
+    "What's taking up disk space" (src\space\DiskUsage.ps1), opened from the "Drive C: is filling up" card.
+    Styles and texts come from MainWindow.xaml (merged in from code). The rows and their buttons are built in code:
+    remove / clean buttons only on this PC's own results, and removing only ever runs a program's own uninstaller.
+-->
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="780" Height="720" MinWidth="540" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#202020" Foreground="#F3F3F3"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
+    <Grid Margin="20,16,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="ModeText" Grid.Row="1" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+        <ScrollViewer x:Name="ListScroll" Grid.Row="2" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,6,0">
+                <TextBlock x:Name="FoldersHeading" Margin="0,8,0,2" FontSize="14.5" FontWeight="SemiBold"/>
+                <TextBlock x:Name="FoldersHint" Margin="0,0,0,8" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <StackPanel x:Name="FoldersProgress" Margin="0,0,0,8">
+                    <TextBlock x:Name="FoldersProgressText" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    <ProgressBar x:Name="FoldersProgressBar" Maximum="100" IsIndeterminate="True" Margin="0,8,0,0"/>
+                </StackPanel>
+                <TextBlock x:Name="FoldersMessage" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <StackPanel x:Name="FoldersPanel"/>
+
+                <TextBlock x:Name="ProgramsHeading" Margin="0,16,0,2" FontSize="14.5" FontWeight="SemiBold"/>
+                <TextBlock x:Name="ProgramsHint" Margin="0,0,0,8" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="ProgramsMessage" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <StackPanel x:Name="ProgramsPanel"/>
+
+                <TextBlock x:Name="QuickHeading" Margin="0,16,0,8" FontSize="14.5" FontWeight="SemiBold"/>
+                <TextBlock x:Name="QuickMessage" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <StackPanel x:Name="QuickPanel"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="3" Margin="0,12,0,0">
+            <Button x:Name="AllFoldersButton" DockPanel.Dock="Left" Style="{DynamicResource GhostButton}">
+                <TextBlock Text="{DynamicResource diskUsage.allFolders}"/>
+            </Button>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="RefreshButton" MinWidth="110" Margin="0,0,8,0">
+                    <TextBlock Text="{DynamicResource diskUsage.refresh}"/>
+                </Button>
+                <Button x:Name="CloseButton" MinWidth="110" IsCancel="True">
+                    <TextBlock Text="{DynamicResource space.close}"/>
+                </Button>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>
