@@ -17,16 +17,20 @@ Describe 'Defender signatures (Warning > 7 days, Critical > 14 days)' {
     }
 }
 
-Describe 'Defender quick scan (Warning > 30 days or never)' {
+Describe 'Defender quick scan (Warning > 30 days; no date reported = not checked)' {
     $cases = @(
         @{ Name = '30 days ago = OK';      Days = 30;    Expected = 'OK' }
         @{ Name = '31 days ago = Warning'; Days = 31;    Expected = 'Warning' }
-        @{ Name = 'never = Warning';       Days = $null; Expected = 'Warning' }
     )
     foreach ($c in $cases) {
         It $c.Name {
             (Get-Card (ConvertTo-DefenderResults -Facts (New-DefenderFacts -QuickScanDays $c.Days)) 'def-3-scan').Severity | Should Be $c.Expected
         }
+    }
+    It 'no date reported = not checked (Unknown), not "never scanned"' {
+        $results = @(ConvertTo-DefenderResults -Facts (New-DefenderFacts -QuickScanDays $null))
+        Get-Card $results 'def-3-scan' | Should BeNullOrEmpty
+        (Get-Card $results 'def-3-error').Severity | Should Be 'Unknown'
     }
 }
 
@@ -118,5 +122,110 @@ Describe 'Defender: threats found in the last 30 days are history, not something
         Get-Text -Key 'fixes.openProtectionHistory.title' | Should Be 'Open Windows protection history'
         Set-Language -Code 'uk'
         try { Get-Text -Key 'fixes.openProtectionHistory.title' | Should Be 'Відкрити журнал захисту Windows' } finally { Set-Language -Code 'en' }
+    }
+}
+
+# From what Windows reports (SecurityCenter2, Get-MpComputerStatus, the service) to the score and the button.
+# productState: bits 12-15 = 0 off, 1 on, 2 snoozed, 3 expired (WSC_SECURITY_PRODUCT_STATE: only "on" protects).
+Describe 'Defender off: no penalty only with ANOTHER ACTIVE antivirus, and never "my setting"' {
+    . (Join-Path $script:RepoRoot 'src\checks\Defender.Collect.ps1')
+    $saved = @{ Ack = $script:Paths.Acknowledged; Last = $script:LastScan }
+    $script:Paths.Acknowledged = Join-Path $TestDrive 'ack-defender.json'
+    Mock Write-Log { }
+    Mock Get-DefenderPolicy { [pscustomobject]@{ DefenderOff = $false; RealtimeOff = $false } }
+    Mock Get-MpThreatDetection { }
+    Mock Get-MpThreat { }
+    Mock Get-CimInstance -ParameterFilter { $ClassName -eq 'AntivirusProduct' } {
+        $case = $global:DefCase
+        if ($case.WscFails) { throw 'Invalid namespace' }
+        [pscustomobject]@{ displayName = 'Windows Defender'; productState = $(if ($case.DefenderState) { $case.DefenderState } else { 0x060100 }); pathToSignedProductExe = 'windowsdefender://' }
+        foreach ($state in @($case.Others | Where-Object { $null -ne $_ })) {
+            [pscustomobject]@{ displayName = 'Contoso AV'; productState = $state; pathToSignedProductExe = 'C:\Contoso\av.exe' }
+        }
+    }
+    Mock Get-MpComputerStatus {
+        $case = $global:DefCase
+        if ($case.MpFails) { throw '0x800106ba' }
+        $mode = if ($case.Mode) { $case.Mode } else { 'Normal' }
+        [pscustomobject]@{ AMRunningMode = $mode; AntivirusEnabled = $true; RealTimeProtectionEnabled = [bool]$case.RealTime; IsTamperProtected = $true
+            AntivirusSignatureLastUpdated = (Get-Date).AddDays(-1); AntivirusSignatureVersion = '1.0'; QuickScanEndTime = (Get-Date).AddDays(-1) }
+    }
+    Mock Get-Service -ParameterFilter { $Name -eq 'WinDefend' } {
+        $case = $global:DefCase
+        if ($case.Service -eq 'absent') { Write-Error -Message 'no such service' -ErrorId 'NoServiceFoundForGivenName' -ErrorAction Stop }
+        if ($case.Service -eq 'unreadable') { throw 'Access denied' }
+        [pscustomobject]@{ Status = $(if ($case.Service) { $case.Service } else { 'Running' }) }
+    }
+    $cases = @(
+        @{ Name = 'another antivirus on';                        Others = @(0x041000); Expect = 'other' }
+        @{ Name = 'another antivirus on, variant 0x11';          Others = @(0x061100); Expect = 'other' }
+        @{ Name = 'another antivirus on, definitions old';       Others = @(0x041010); Expect = 'other' }
+        @{ Name = 'another antivirus on, Defender passive';      Others = @(0x041000); Mode = 'Passive Mode'; RealTime = $true; Expect = 'other' }
+        @{ Name = 'another antivirus on, Defender stopped';      Others = @(0x041000); MpFails = $true; Service = 'Stopped'; Expect = 'other' }
+        @{ Name = 'two others: one off, one on';                 Others = @(0x040000, 0x041000); Expect = 'other' }
+        @{ Name = 'no antivirus at all';                         Expect = 'off' }
+        @{ Name = 'Defender still registered "on", but it is off'; DefenderState = 0x061100; Expect = 'off' }
+        @{ Name = 'the other antivirus is switched off';         Others = @(0x040000); Expect = 'off' }
+        @{ Name = 'the other antivirus is snoozed';              Others = @(0x042000); Expect = 'off' }
+        @{ Name = 'the other antivirus has EXPIRED';             Others = @(0x043000); Expect = 'off' }
+        @{ Name = 'expired, variant 0x31';                       Others = @(0x063100); Expect = 'off' }
+        @{ Name = 'Defender left passive by an expired one';     Others = @(0x043000); Mode = 'Passive Mode'; RealTime = $true; Expect = 'off' }
+        @{ Name = 'Defender side-by-side passive, nobody else';  Mode = 'SxS Passive Mode'; RealTime = $true; Expect = 'off' }
+        @{ Name = 'Defender EDR block mode, nobody else';        Mode = 'EDR Block Mode'; RealTime = $true; Expect = 'off' }
+        @{ Name = 'Defender service stopped, nobody else';       MpFails = $true; Service = 'Stopped'; Expect = 'off' }
+        @{ Name = 'Defender removed, nobody else';               MpFails = $true; Service = 'absent'; Expect = 'off' }
+        @{ Name = 'Security Center unreadable, Defender off';    WscFails = $true; Expect = 'off' }
+        @{ Name = 'status unreadable, the service runs';         MpFails = $true; Service = 'Running'; Expect = 'unknown' }
+        @{ Name = 'status and service unreadable';               MpFails = $true; Service = 'unreadable'; Expect = 'unknown' }
+        @{ Name = 'nothing can be read';                         MpFails = $true; WscFails = $true; Service = 'Stopped'; Expect = 'unknown' }
+        @{ Name = 'Defender on, nobody else';                    RealTime = $true; Expect = 'on' }
+        @{ Name = 'Defender on, Security Center unreadable';     RealTime = $true; WscFails = $true; Expect = 'on' }
+    )
+    try {
+        foreach ($case in $cases) {
+            It "$($case.Name) = $($case.Expect)" {
+                $global:DefCase = $case
+                $results = @(ConvertTo-DefenderResults -Facts (Get-DefenderFacts))
+                $card = $results[0]
+                switch ($case.Expect) {
+                    'other' {
+                        $results.Count | Should Be 1
+                        $card.TextKey | Should Be 'defOtherAv'
+                        $card.Severity | Should Be 'OK'
+                        Get-HealthScore -Results $results | Should Be 100
+                        $script:LastScan = [pscustomobject]@{ Results = $results }
+                        Test-FixAvailable -Fix $script:FixRegistry['defenderRealtime'] | Should Be $false          # nothing to switch on
+                        @(Get-OfferedFixes -Result $card).Count | Should Be 0
+                    }
+                    'off' {
+                        $card.TextKey | Should Be 'defRealtimeOff'
+                        $card.Severity | Should Be 'Critical'
+                        Get-HealthScore -Results $results | Should Be 85
+                        Test-CanAcknowledge -Result $card | Should Be $false
+                        { Set-Acknowledgement -Result $card -On $true } | Should Throw 'cannot be accepted'
+                        # accepted with an earlier version: no longer silences it
+                        $old = [pscustomobject]@{ id = 'def-1-protection'; key = 'defRealtimeOff'; sev = 'Critical' }
+                        $again = @(Apply-Acknowledgements -Results $results -Records @($old))[0]
+                        $again.Severity | Should Be 'Critical'
+                        [bool]$again.Acknowledged | Should Be $false
+                        $script:LastScan = [pscustomobject]@{ Results = $results }
+                        Test-FixAvailable -Fix $script:FixRegistry['defenderRealtime'] | Should Be $true
+                        @(Get-OfferedFixes -Result $card | ForEach-Object Id) -contains 'defenderRealtime' | Should Be $true
+                        $details = Get-ResultText $card 'details'
+                        $details | Should Not Match '\{\w+\}|@def\.|@disk\.'
+                        if ($case.WscFails) { $details | Should Match 'could not be checked' } else { $details | Should Match 'no other antivirus is active' }
+                    }
+                    'unknown' { $card.Severity | Should Be 'Unknown' }
+                    'on' {
+                        $card.TextKey | Should Be 'defRealtimeOK'
+                        $card.Severity | Should Be 'OK'
+                    }
+                }
+            }
+        }
+    }
+    finally {
+        $script:Paths.Acknowledged = $saved.Ack; $script:LastScan = $saved.Last
+        Remove-Variable -Name DefCase -Scope Global -ErrorAction SilentlyContinue
     }
 }

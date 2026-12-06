@@ -75,6 +75,8 @@ function Get-BatteryHealthFacts {
         catch { $facts.Error = $_.Exception.Message; return $facts }
     }
     if (-not ($design -gt 0)) { $facts.Error = 'Design capacity not reported'; return $facts }
+    # 0 / missing full-charge capacity = not reported, not "0 % health" (that would read as a dead battery)
+    if (-not ($full -gt 0)) { $facts.Error = 'Full charge capacity not reported'; return $facts }
     $facts.DesignWh = [math]::Round($design / 1000, 1)
     $facts.FullWh = [math]::Round($full / 1000, 1)
     $facts.Health = [int][math]::Round(100 * $full / $design)

@@ -37,19 +37,19 @@ Describe 'Audit: verdicts on PCs unlike the dev PC' {
         $unknown = New-DiskFacts -FreeGB 100 -SizeGB 476; $unknown.Physical[0].Health = 'Unknown'
         (Get-Card (ConvertTo-DiskResults -Facts $unknown) 'disk-health-0').Severity | Should Be 'Unknown'
     }
-    It 'device encryption waiting for activation (no protector) = Warning on Work, Info on Home - not "suspended"' {
+    It 'device encryption waiting for activation (no protector) = Info on Work and Home - not "suspended"' {
         $facts = New-EncryptionFacts -Status 'FullyEncrypted' -Protected $false -IsHome $true
         $facts | Add-Member -NotePropertyName Protectors -NotePropertyValue 0 -Force
         $card = Get-Card (ConvertTo-EncryptionResults -Facts $facts)
         $card.TextKey | Should Be 'encWaiting'
-        $card.Severity | Should Be 'Warning'
+        $card.Severity | Should Be 'Info'
         $script:Profile = 'home'
         try { (Get-Card (ConvertTo-EncryptionResults -Facts $facts)).Severity | Should Be 'Info' } finally { $script:Profile = 'work' }
     }
-    It 'suspended BitLocker (protectors exist) is still Critical on Work' {
-        $facts = New-EncryptionFacts -Status 'FullyEncrypted' -Protected $false
+    It 'suspended BitLocker (protectors exist) = Info on Work (routine, resumes by itself), not Critical' {
+        $facts = New-EncryptionFacts -Status 'FullyEncrypted' -Protected $false -SuspendCount 1
         $facts | Add-Member -NotePropertyName Protectors -NotePropertyValue 2 -Force
-        (Get-Card (ConvertTo-EncryptionResults -Facts $facts)).Severity | Should Be 'Critical'
+        (Get-Card (ConvertTo-EncryptionResults -Facts $facts)).Severity | Should Be 'Info'
     }
     It 'paused encryption = Warning, not "in progress"' {
         (Get-Card (ConvertTo-EncryptionResults -Facts (New-EncryptionFacts -Status 'EncryptionPaused' -Protected $false))).TextKey | Should Be 'encPaused'

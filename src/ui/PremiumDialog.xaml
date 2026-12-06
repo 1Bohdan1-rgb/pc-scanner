@@ -1,0 +1,186 @@
+﻿<!--
+    Premium, the full description (Show-PremiumPanel in src\PCScanner.ps1; 1.2, step 2 of the premium screen): opened by
+    the Premium key. In the key's look - the dark body into turquoise-green, the fine glowing frame, the guardian as its
+    hero. What it holds, how it is turned on, the trial button and "Close". The trial button opens Freemius' own secure
+    page in the default browser (step 4b); the code from the e-mail is entered in "Enter code" (the link below it).
+    Styles and texts come from MainWindow.xaml (merged in from code), so they are DynamicResource.
+-->
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="580" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#17191B" Foreground="#F3F3F3"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
+    <!-- the head and its line stay; the body below scrolls where the screen is lower than the panel (New-PremiumDialog caps the
+         window at the screen's work area) -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <!-- ===== The head: the guardian, the badge, the title (the key's gradient) ===== -->
+        <Border Grid.Row="0" Padding="26,22,26,22">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#17191B" Offset="0"/>
+                    <GradientStop Color="#102A29" Offset="0.4"/>
+                    <GradientStop Color="#0E4642" Offset="0.78"/>
+                    <GradientStop Color="#125C4C" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid Width="104" Margin="0,0,20,0" VerticalAlignment="Center">
+                    <Ellipse Width="112" Height="112" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#503FD7C5" Offset="0"/>
+                                <GradientStop Color="#183FD7C5" Offset="0.55"/>
+                                <GradientStop Color="#003FD7C5" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Image x:Name="PremiumPanelImage" Height="124" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Border HorizontalAlignment="Left" CornerRadius="9" Padding="7,2,9,3" Background="#1F3FD7C5" BorderBrush="#6E3FD7C5" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEA18;" Style="{DynamicResource IconText}" FontSize="9.5" Margin="0,0,5,0" Foreground="#3FD7C5"/>
+                            <TextBlock Text="{DynamicResource premium.key.badge}" FontSize="9.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#C9F6EF"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="PremiumPanelTitle" Text="{DynamicResource premium.panel.title}" Margin="0,10,0,0" FontSize="22" FontWeight="Bold"
+                               TextWrapping="Wrap" Foreground="#FFFFFF"/>
+                    <TextBlock Text="{DynamicResource premium.panel.subtitle}" Margin="0,5,0,0" FontSize="13" TextWrapping="Wrap" Foreground="#9FC7C1"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <!-- the fine glowing line under the head: turquoise into green -->
+        <Border Grid.Row="1" Height="1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#D03FD7C5" Offset="0"/>
+                    <GradientStop Color="#383FD7C5" Offset="0.5"/>
+                    <GradientStop Color="#D06CCB5F" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="26,20,26,22">
+            <!-- ===== What it holds ===== -->
+            <TextBlock Text="{DynamicResource premium.panel.includesCaption}" Style="{DynamicResource CaptionText}" Foreground="#7FBDB4"/>
+            <StackPanel x:Name="PremiumPanelIncludes" Margin="0,10,0,0">
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Width="22" Height="22" CornerRadius="11" Background="#263FD7C5" VerticalAlignment="Top" Margin="0,1,12,0">
+                        <TextBlock Text="&#xE73E;" Style="{DynamicResource IconText}" FontSize="11" HorizontalAlignment="Center" Foreground="#3FD7C5"/>
+                    </Border>
+                    <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13.5"><Run Text="{DynamicResource premium.panel.includes.guardian}" FontWeight="SemiBold" Foreground="#FFFFFF"/><Run Text=" — "/><Run Text="{DynamicResource premium.panel.includes.guardianNote}" Foreground="#B9C9C6"/></TextBlock>
+                </Grid>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Width="22" Height="22" CornerRadius="11" Background="#263FD7C5" VerticalAlignment="Top" Margin="0,1,12,0">
+                        <TextBlock Text="&#xE73E;" Style="{DynamicResource IconText}" FontSize="11" HorizontalAlignment="Center" Foreground="#3FD7C5"/>
+                    </Border>
+                    <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13.5"><Run Text="{DynamicResource premium.panel.includes.drivers}" FontWeight="SemiBold" Foreground="#FFFFFF"/><Run Text=" — "/><Run Text="{DynamicResource premium.panel.includes.driversNote}" Foreground="#B9C9C6"/></TextBlock>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Width="22" Height="22" CornerRadius="11" Background="#263FD7C5" VerticalAlignment="Top" Margin="0,1,12,0">
+                        <TextBlock Text="&#xE73E;" Style="{DynamicResource IconText}" FontSize="11" HorizontalAlignment="Center" Foreground="#3FD7C5"/>
+                    </Border>
+                    <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13.5"><Run Text="{DynamicResource premium.panel.includes.mascot}" FontWeight="SemiBold" Foreground="#FFFFFF"/><Run Text=" — "/><Run Text="{DynamicResource premium.panel.includes.mascotNote}" Foreground="#B9C9C6"/></TextBlock>
+                </Grid>
+            </StackPanel>
+
+            <!-- ===== How it is turned on: set apart, in a turquoise frame ===== -->
+            <Border x:Name="PremiumPanelSteps" Margin="0,18,0,0" CornerRadius="12" Padding="18,14,18,14" BorderThickness="1.5" Background="#143FD7C5">
+                <Border.BorderBrush>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#D03FD7C5" Offset="0"/>
+                        <GradientStop Color="#703FD7C5" Offset="0.5"/>
+                        <GradientStop Color="#D06CCB5F" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.BorderBrush>
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource premium.panel.stepsCaption}" Style="{DynamicResource CaptionText}" Foreground="#7FBDB4"/>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Border Grid.Row="0" Width="22" Height="22" CornerRadius="11" Background="#3FD7C5" VerticalAlignment="Top" Margin="0,0,12,8">
+                            <TextBlock Text="1" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#06211E"/>
+                        </Border>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{DynamicResource premium.panel.steps.trial}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                        <Border Grid.Row="1" Width="22" Height="22" CornerRadius="11" Background="#3FD7C5" VerticalAlignment="Top" Margin="0,0,12,8">
+                            <TextBlock Text="2" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#06211E"/>
+                        </Border>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{DynamicResource premium.panel.steps.code}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                        <Border Grid.Row="2" Width="22" Height="22" CornerRadius="11" Background="#3FD7C5" VerticalAlignment="Top" Margin="0,0,12,8">
+                            <TextBlock Text="3" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#06211E"/>
+                        </Border>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{DynamicResource premium.panel.steps.enter}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                        <Border Grid.Row="3" Width="22" Height="22" CornerRadius="11" Background="#3FD7C5" VerticalAlignment="Top" Margin="0,0,12,0">
+                            <TextBlock Text="4" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#06211E"/>
+                        </Border>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{DynamicResource premium.panel.steps.after}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== The trial: Freemius' secure page in the browser (Open-PremiumCheckout) ===== -->
+            <Button x:Name="PremiumTrialButton" Margin="0,20,0,0" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Body" CornerRadius="10">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#45DCC9" Offset="0"/>
+                                        <GradientStop Color="#6CCB5F" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#3FD7C5" BlurRadius="18" ShadowDepth="0" Opacity="0.3"/>
+                                </Border.Effect>
+                            </Border>
+                            <Border x:Name="Shine" CornerRadius="10" Background="#FFFFFF" Opacity="0"/>
+                            <ContentPresenter HorizontalAlignment="Center" Margin="0,12,0,12"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.1"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.1"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.18"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <TextBlock Text="{DynamicResource premium.panel.trial}" FontSize="15" FontWeight="SemiBold" Foreground="#06211E"/>
+            </Button>
+            <TextBlock Text="{DynamicResource premium.panel.trialNote}" Margin="0,8,0,0" FontSize="12" HorizontalAlignment="Center" Foreground="#8FA9A5"/>
+            <!-- "Already have a code? Enter code": the activation code from the e-mail (Show-PremiumActivateDialog) -->
+            <Button x:Name="PremiumEnterCodeLink" Margin="0,10,0,0" HorizontalAlignment="Center" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock FontSize="12.5"><Run Text="{DynamicResource premium.panel.haveCode}" Foreground="#9FC7C1"/><Run Text=" "/><Run x:Name="Link" Text="{DynamicResource premium.panel.enterCode}" Foreground="#3FD7C5" FontWeight="SemiBold"/></TextBlock>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Link" Property="TextDecorations" Value="Underline"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Link" Property="TextDecorations" Value="Underline"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+            <!-- the trial button pressed: what happened (Freemius' page opened / not configured / the browser could not be opened) -->
+            <TextBlock x:Name="PremiumTrialNotice" Visibility="Collapsed" Margin="0,10,0,0" FontSize="12"
+                       TextWrapping="Wrap" TextAlignment="Center" Foreground="#C9F6EF"/>
+
+            <Button x:Name="PremiumCloseButton" Style="{DynamicResource GhostButton}" HorizontalAlignment="Right" Margin="0,16,0,0" IsCancel="True">
+                <TextBlock Text="{DynamicResource premium.close}"/>
+            </Button>
+        </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

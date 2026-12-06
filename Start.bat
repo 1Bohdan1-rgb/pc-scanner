@@ -23,6 +23,23 @@ if not exist "%PCS_SCRIPT%" (
     exit /b 1
 )
 
+rem --- Windows 10 or newer ---
+rem "ver" needs no PowerShell, so this also works on Windows 7 with PowerShell 2.0, where PC Scanner itself cannot
+rem even be loaded. An older Windows gets a clear message (src\setup\Requirements.ps1) and exit code 3 instead of
+rem a silent failure. A version that cannot be read is left to PCScanner.ps1, which checks again.
+set "PCS_WINVER="
+set "PCS_WINMAJOR="
+for /f "tokens=2 delims=[]" %%v in ('ver') do for %%w in (%%v) do set "PCS_WINVER=%%w"
+if defined PCS_WINVER for /f "tokens=1 delims=." %%m in ("%PCS_WINVER%") do set "PCS_WINMAJOR=%%m"
+if defined PCS_WINMAJOR echo %PCS_WINMAJOR%| findstr /r /x "[0-9]*" >nul || set "PCS_WINMAJOR="
+rem not read: 99 = "not older", the number must exist before the IF line below is read
+if not defined PCS_WINMAJOR set "PCS_WINMAJOR=99"
+if %PCS_WINMAJOR% LSS 10 (
+    "%PCS_PS%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0src\setup\Requirements.ps1" -Check
+    exit /b 3
+)
+rem --- end of the Windows version check ---
+
 if /i "%~1"=="/debug" goto :debug
 
 rem fltmc only succeeds in an elevated prompt.

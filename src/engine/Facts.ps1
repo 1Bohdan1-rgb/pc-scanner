@@ -7,6 +7,23 @@
     A pipeline with no output kept in a variable ($x = ... | Where-Object ...) holds the same value.
 #>
 
+# The code of a script file as text, WITHOUT the Authenticode signature block a signed release puts at its end. Where
+# code is put together from the text of several files (a background job, a fix step's own process, the agent, a remote
+# check), a signature block in the middle would be followed by more code - and PowerShell refuses to run "executable
+# script code found in signature block". Only a whole block - "# SIG # Begin signature block", comment lines, "# SIG #
+# End signature block" - right at the end goes; nothing else is changed. The signature is checked where it matters:
+# when the release is installed or updated (src\update\Update.Verify.ps1).
+$script:ScriptSignaturePattern = '\r?\n# SIG # Begin signature block\r?\n(?:# [^\r\n]*\r?\n)*?# SIG # End signature block\s*\z'
+function ConvertTo-UnsignedScript {
+    param([AllowEmptyString()][string]$Text)
+    [regex]::Replace([string]$Text, $script:ScriptSignaturePattern, '')
+}
+
+function Read-ScriptCode {
+    param([Parameter(Mandatory)][string]$Path)
+    ConvertTo-UnsignedScript -Text (Get-Content -LiteralPath $Path -Raw -Encoding UTF8 -ErrorAction Stop)
+}
+
 # Field = Get-ValueOrNull $(if ($x) { $y }): a real $null when the expression gave nothing, otherwise its value.
 function Get-ValueOrNull {
     param($Value)

@@ -35,9 +35,9 @@ Describe 'OneDrive: installed, signed in, running' {
         $card.Severity | Should Be 'OK'
         Get-ResultText $card 'summary' | Should Be 'OneDrive for work or school'
     }
-    It 'signed in but not running = Warning (nothing syncs), "Restart OneDrive" offered' {
+    It 'signed in but not running = Info (switching it off is a choice), "Restart OneDrive" still offered' {
         $card = Get-Od (New-OneDriveFacts -Running $false) 'od-1-app'
-        $card.Severity | Should Be 'Warning'
+        $card.Severity | Should Be 'Info'
         $card.TextKey | Should Be 'odNotRunning'
         $script:LastScan = [pscustomobject]@{ Results = @($card) }
         try { @(Get-OfferedFixes -Result $card | ForEach-Object { $_.Id }) -contains 'restartOneDrive' | Should Be $true }
@@ -235,7 +235,7 @@ Describe 'OneDrive: fixes need your decision' {
         }
     }
     It 'the plan for problem OneDrive cards has no safe fix' {
-        $script:LastScan = [pscustomobject]@{ Results = @(ConvertTo-OneDriveResults -Facts (New-OneDriveFacts -Running $false -Accounts @(New-OdAccount -Exists $false))) }
+        $script:LastScan = [pscustomobject]@{ Results = @(ConvertTo-OneDriveResults -Facts (New-OneDriveFacts -Accounts @(New-OdAccount -Exists $false))) }
         try {
             $plan = Get-FixPlan -Results $script:LastScan.Results
             $plan.Safe.Count | Should Be 0
@@ -288,5 +288,128 @@ Describe 'OneDrive: fixes need your decision' {
     It 'Start-AsSignedInUser goes through the desktop (Explorer) when PC Scanner is elevated' {
         $source = Get-Content (Join-Path $script:RepoRoot 'src\fixes\Fix.Run.ps1') -Raw
         $source | Should Match 'function Start-AsSignedInUser \{[^}]*if \(\$elevated\) \{ Start-Unelevated'
+    }
+}
+
+# Switched off is the person's choice, not a fault: calibrated like the other false positives (severity + "my setting").
+Describe 'OneDrive off: Info, no health points, can be "my setting"' {
+    $states = @(
+        @{ Name = 'not running'; Key = 'odNotRunning'; Facts = { New-OneDriveFacts -Running $false } }
+        @{ Name = 'not running, Desktop / Documents not in it'; Key = 'odNotRunning'; Facts = { New-OneDriveFacts -Running $false -Desktop $null -Documents $null } }
+        @{ Name = 'not running, its folder is gone'; Key = 'odNotRunning'; Facts = { New-OneDriveFacts -Running $false -Accounts @(New-OdAccount -Exists $false) } }
+        @{ Name = 'not running, long paths and conflict copies left'; Key = 'odNotRunning'; Facts = { New-OneDriveFacts -Running $false -LongPaths 3 -Conflicts 25 } }
+        @{ Name = 'not running, a personal account only'; Key = 'odNotRunning'; Facts = { New-OneDriveFacts -Running $false -Accounts @(New-OdAccount 'personal') } }
+        @{ Name = 'off by a policy'; Key = 'odPolicyOff'; Facts = { New-OneDriveFacts -PolicyOff $true -Running $false } }
+        @{ Name = 'unlinked (nobody signed in)'; Key = 'odNotSignedIn'; Facts = { New-OneDriveFacts -Running $false -Accounts @() } }
+        @{ Name = 'uninstalled'; Key = 'odNotInstalled'; Facts = { New-OneDriveFacts -Installed $false -Running $false } }
+    )
+    $savedFile = $script:Paths.Acknowledged
+    try {
+        foreach ($pcProfile in 'work', 'home') {
+            foreach ($state in $states) {
+                It "$pcProfile PC, $($state.Name): one Info card, 0 points, and it can be accepted as a setting" {
+                    $script:Profile = $pcProfile
+                    $script:Paths.Acknowledged = Join-Path $TestDrive ('ack-{0}.json' -f [guid]::NewGuid().ToString('N'))
+                    try {
+                        $results = @(ConvertTo-OneDriveResults -Facts (& $state.Facts))
+                        $results.Count | Should Be 1
+                        $results[0].TextKey | Should Be $state.Key
+                        $results[0].Severity | Should Be 'Info'
+                        Get-HealthScore -Results $results | Should Be 100
+                        # next to a real problem it takes nothing either
+                        $other = New-ScanResult -Id 'prn-1' -CheckId 'printers' -Severity Warning -TextKey 'prnSpoolerDisabled'
+                        Get-HealthScore -Results (@($results) + $other) | Should Be (Get-HealthScore -Results @($other))
+
+                        Test-CanAcknowledge -Result $results[0] | Should Be $true
+                        Test-AcknowledgeNeedsWarning -Result $results[0] | Should Be $false
+                        Set-Acknowledgement -Result $results[0] -On $true
+                        $next = @(Apply-Acknowledgements -Results @(ConvertTo-OneDriveResults -Facts (& $state.Facts)))      # the next scan
+                        $next[0].Acknowledged | Should Be $true
+                        $next[0].Severity | Should Be 'Info'
+                        Get-HealthScore -Results $next | Should Be 100
+                        @(Get-OfferedFixes -Result $next[0]).Count | Should Be 0
+
+                        Set-Acknowledgement -Result $next[0] -On $false
+                        $back = @(Apply-Acknowledgements -Results $next)
+                        [bool]$back[0].Acknowledged | Should Be $false
+                        $back[0].Severity | Should Be 'Info'          # taking it back does not make it a problem
+                    }
+                    finally { $script:Profile = 'work' }
+                }
+            }
+        }
+        It 'accepted earlier, when it still was a Warning: still "my setting"' {
+            $card = Get-Od (New-OneDriveFacts -Running $false) 'od-1-app'
+            $record = [pscustomobject]@{ id = 'od-1-app'; key = 'odNotRunning'; sev = 'Warning' }
+            @(Apply-Acknowledgements -Results @($card) -Records @($record))[0].Acknowledged | Should Be $true
+        }
+        It 'running again: the setting no longer covers anything, and real sync problems count as before' {
+            $record = [pscustomobject]@{ id = 'od-1-app'; key = 'odNotRunning'; sev = 'Info' }
+            $results = @(Apply-Acknowledgements -Results @(ConvertTo-OneDriveResults -Facts (New-OneDriveFacts -LongPaths 1)) -Records @($record))
+            (Get-Card $results 'od-1-app').Severity | Should Be 'OK'
+            (Get-Card $results 'od-3-sync').Severity | Should Be 'Warning'
+            Get-HealthScore -Results $results | Should Be 96
+        }
+        It 'could not be read is not "off": Unknown' {
+            (Get-Od (New-OneDriveFacts -Running $false -Errors @{ app = 'CIM failed' }) 'od-1-error').Severity | Should Be 'Unknown'
+        }
+        It 'the words: off, in both languages, and what is not saved meanwhile' {
+            $card = Get-Od (New-OneDriveFacts -Running $false) 'od-1-app'
+            Get-ResultText $card 'title' | Should Be 'OneDrive is switched off on this PC'
+            Get-ResultText $card 'details' | Should Match 'not backed up'
+            Set-Language -Code 'uk'
+            try {
+                Get-ResultText $card 'title' | Should Be 'OneDrive вимкнено на цьому ПК'
+                Get-ResultText $card 'details' | Should Match 'не мають копії'
+            }
+            finally { Set-Language -Code 'en' }
+        }
+    }
+    finally { $script:Paths.Acknowledged = $savedFile }
+}
+
+# Info counts as "fixed" after a fix - but a restart / reset after which OneDrive is off has fixed nothing.
+Describe 'OneDrive off after restart / reset is never "fixed"' {
+    $saved = @{ Facts = $script:CheckFacts; Last = $script:LastScan; History = $script:FixHistory; Outcomes = $script:FixOutcomes }
+    Mock Set-SystemHeader { }
+    Mock Get-SystemInfo { [pscustomobject]@{} }
+    Mock Update-CategoryResults { }
+    Mock Set-ToolsResult { }
+    Mock Show-FixFailure { }
+    Mock Show-ConfirmDialog { $global:OdExplained = $true; $true }
+    Mock Save-FixOutput { }
+    Mock Get-ResultCards { }
+    Mock Write-ActionLog { }
+    Mock Set-FixCompare { $global:OdCompared = @($Before | Where-Object { $_ -and $_.Severity -in 'Critical', 'Warning' }).Count }
+    Mock Complete-FixFlow { $global:OdOutcome = $OutcomeKey }
+    try {
+        $cases = @(
+            @{ Fix = 'restartOneDrive'; Card = 'od-1-app';  Running = $false; Outcome = 'still' }
+            @{ Fix = 'restartOneDrive'; Card = 'od-3-sync'; Running = $false; Outcome = 'still' }
+            @{ Fix = 'restartOneDrive'; Card = '';          Running = $false; Outcome = 'still' }
+            @{ Fix = 'resetOneDrive';   Card = 'od-3-sync'; Running = $false; Outcome = 'still' }
+            @{ Fix = 'restartOneDrive'; Card = 'od-1-app';  Running = $true;  Outcome = 'fixed' }
+            @{ Fix = 'resetOneDrive';   Card = 'od-3-sync'; Running = $true;  Outcome = 'fixed' }
+        )
+        foreach ($case in $cases) {
+            It "$($case.Fix) from card '$($case.Card)', running after it=$($case.Running): $($case.Outcome)" {
+                $script:FixHistory = New-Object System.Collections.Generic.List[object]
+                $script:FixOutcomes = @{}; $script:CheckFacts = @{}
+                $global:OdOutcome = ''; $global:OdCompared = 0; $global:OdExplained = $false
+                $script:LastScan = [pscustomobject]@{ Results = @(ConvertTo-OneDriveResults -Facts (New-OneDriveFacts -LongPaths 1)) }
+                $run = [pscustomobject]@{ Success = $true; Steps = @([pscustomobject]@{ Command = 'x'; ExitCode = 0; Error = $null; TimedOut = $false; Output = 'ok'; Skipped = $false }) }
+                Complete-FixRecheck -Output (New-OneDriveFacts -Running $case.Running) -Context @{ Fix = $script:FixRegistry[$case.Fix]; ResultId = $case.Card; Run = $run; Started = (Get-Date); Command = 'x' }
+                $global:OdOutcome | Should Be $case.Outcome
+                $script:FixHistory[0].Outcome | Should Be $case.Outcome
+                if (-not $case.Running) {
+                    $global:OdCompared | Should Be 0          # the sync card that left is not "1 problem fixed"
+                    $global:OdExplained | Should Be $false    # "the signs may stay while it syncs" is not why
+                }
+            }
+        }
+    }
+    finally {
+        $script:CheckFacts = $saved.Facts; $script:LastScan = $saved.Last; $script:FixHistory = $saved.History; $script:FixOutcomes = $saved.Outcomes
+        Remove-Variable -Name OdOutcome, OdCompared, OdExplained -Scope Global -ErrorAction SilentlyContinue
     }
 }

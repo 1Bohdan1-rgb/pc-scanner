@@ -45,8 +45,8 @@ Describe 'Support: Insider / preview builds are never "out of support"' {
         $card.Severity | Should Be 'Info'
         Get-ResultText $card 'details' | Should Match 'channel: ReleasePreview'
     }
-    It 'the same build without Insider = Critical (24H2 Home / Pro ended 2026-10-13)' {
-        (Get-Sup (New-SupportFacts -Build 26100) 'sup-1-windows').Severity | Should Be 'Critical'
+    It 'the same build without Insider = Warning (24H2 Home / Pro ended 2026-10-13; a Windows 11 release, not Critical)' {
+        (Get-Sup (New-SupportFacts -Build 26100) 'sup-1-windows').Severity | Should Be 'Warning'
     }
     It 'a new build added to thresholds.json is judged normally - it is no longer "newer than every build"' {
         $saved = $script:SupportDates.Windows[29000]
@@ -69,14 +69,16 @@ Describe 'Support: Windows release dates' {
         @{ Name = 'Windows 11 26H1 Pro = OK, not an Insider build';           Build = 28000; Edition = 'Professional'; Expected = 'OK';       Key = 'supWindowsOK' }
         @{ Name = 'a build between 26H2 and 26H1, not listed = Info, not guessed'; Build = 26400; Edition = 'Core';    Expected = 'Info';     Key = 'supWindowsUnknown' }
         @{ Name = 'Windows 11 25H2 Home = OK';                                Build = 26200; Edition = 'Core';         Expected = 'OK';       Key = 'supWindowsOK' }
-        @{ Name = 'Windows 11 24H2 Pro = Critical (ended 2026-10-13)';        Build = 26100; Edition = 'Professional'; Expected = 'Critical'; Key = 'supWindowsEnded' }
+        @{ Name = 'Windows 11 24H2 Pro = Warning (ended 2026-10-13)';         Build = 26100; Edition = 'Professional'; Expected = 'Warning';  Key = 'supWindowsEnded' }
         @{ Name = 'Windows 11 24H2 Enterprise = OK (until 2027-10-12)';       Build = 26100; Edition = 'Enterprise';   Expected = 'OK';       Key = 'supWindowsOK' }
         @{ Name = 'Windows 11 LTSC 2024 = OK (until 2029-10-09)';             Build = 26100; Edition = 'EnterpriseS';  Expected = 'OK';       Key = 'supWindowsOK' }
         @{ Name = 'Windows 11 23H2 Education = Warning (ends 2026-11-10)';    Build = 22631; Edition = 'Education';    Expected = 'Warning';  Key = 'supWindowsEnding' }
-        @{ Name = 'Windows 11 23H2 Home = Critical';                          Build = 22631; Edition = 'Core';         Expected = 'Critical'; Key = 'supWindowsEnded' }
-        @{ Name = 'Windows 10 22H2 Pro = Critical (ended 2025-10-14)';        Build = 19045; Edition = 'Professional'; Expected = 'Critical'; Key = 'supWindowsEnded' }
+        @{ Name = 'Windows 11 23H2 Home = Warning (ended Windows 11 release)'; Build = 22631; Edition = 'Core';        Expected = 'Warning';  Key = 'supWindowsEnded' }
+        @{ Name = 'Windows 10 22H2 Pro = Warning (ended 2025-10-14; plan the upgrade), not Critical'; Build = 19045; Edition = 'Professional'; Expected = 'Warning'; Key = 'supWin10Ended' }
         @{ Name = 'Windows 10 LTSC 2021 = Warning (ends 2027-01-12, in 76 days)'; Build = 19044; Edition = 'EnterpriseS';  Expected = 'Warning';  Key = 'supWindowsEnding' }
-        @{ Name = 'an old Windows 10 build not in the list = Critical';       Build = 18363 + 1; Edition = 'Professional'; Expected = 'Critical'; Key = 'supWindowsEndedOld' }
+        @{ Name = 'an old Windows 10 build not in the list = Warning';        Build = 18363 + 1; Edition = 'Professional'; Expected = 'Warning'; Key = 'supWindowsEndedOld' }
+        @{ Name = 'Windows 7 SP1 (build 7601) = Critical';                   Build = 7601;  Edition = 'Professional'; Expected = 'Critical'; Key = 'supWindowsLegacy' }
+        @{ Name = 'Windows 8.1 (build 9600) = Critical';                     Build = 9600;  Edition = 'Professional'; Expected = 'Critical'; Key = 'supWindowsLegacy' }
         @{ Name = 'a Windows 11 build not in the list (older than newest) = Info'; Build = 22500; Edition = 'Core';   Expected = 'Info';     Key = 'supWindowsUnknown' }
     )
     foreach ($c in $cases) {
@@ -173,9 +175,13 @@ Describe 'Support: activation (status only, never the key)' {
         $card.Severity | Should Be 'Warning'
         Get-ResultText $card 'summary' | Should Be 'Grace period: 20 days left'
     }
-    It 'not activated = Critical' { (Get-Sup (New-SupportFacts -Licence 0) 'sup-2-licence').Severity | Should Be 'Critical' }
-    It 'no Windows licence found = Critical' { (Get-Sup (New-SupportFacts -Licence $null) 'sup-2-licence').Severity | Should Be 'Critical' }
-    It 'notification mode = Critical' { (Get-Sup (New-SupportFacts -Licence 5) 'sup-2-licence').TextKey | Should Be 'supLicenceNotification' }
+    It 'not activated = Warning (a licence matter, not a threat)' { (Get-Sup (New-SupportFacts -Licence 0) 'sup-2-licence').Severity | Should Be 'Warning' }
+    It 'no Windows licence found = Warning' { (Get-Sup (New-SupportFacts -Licence $null) 'sup-2-licence').Severity | Should Be 'Warning' }
+    It 'notification mode = Warning' {
+        $card = Get-Sup (New-SupportFacts -Licence 5) 'sup-2-licence'
+        $card.TextKey | Should Be 'supLicenceNotification'
+        $card.Severity | Should Be 'Warning'
+    }
     It 'the collector never selects the product key (only status, channel, grace period)' {
         $text = Get-Content (Join-Path $script:RepoRoot 'src\checks\Support.Collect.ps1') -Raw
         $text | Should Match '-Property LicenseStatus, ProductKeyChannel, GracePeriodRemaining'
@@ -202,12 +208,13 @@ Describe 'Support: Windows 11 readiness (Windows 10 only)' {
         $card.Severity | Should Be 'Info'
         Get-ResultText $card 'summary' | Should Be 'CPU not checked'
     }
-    It 'Windows 10 with TPM 1.2 and legacy BIOS = Warning, both listed' {
+    It 'Windows 10 with TPM 1.2 and legacy BIOS = Info (a future upgrade), both listed' {
         $card = Get-Sup (New-SupportFacts -Build 19045 -TpmVersion '1.2' -Uefi $false) 'sup-5-win11'
-        $card.Severity | Should Be 'Warning'
+        $card.Severity | Should Be 'Info'
         Get-ResultText $card 'summary' | Should Be 'Missing: TPM 2.0, UEFI / Secure Boot (PC starts in legacy BIOS mode)'
     }
-    It 'Windows 10 with 2 GB RAM and a 32 GB disk = Warning' {
+    It 'Windows 10 with 2 GB RAM and a 32 GB disk = Info, both listed' {
+        (Get-Sup (New-SupportFacts -Build 19045 -RamGB 2 -DiskGB 32) 'sup-5-win11').Severity | Should Be 'Info'
         Get-ResultText (Get-Sup (New-SupportFacts -Build 19045 -RamGB 2 -DiskGB 32) 'sup-5-win11') 'summary' | Should Be 'Missing: 4 GB RAM, 64 GB system drive'
     }
 }
@@ -215,12 +222,12 @@ Describe 'Support: Windows 11 readiness (Windows 10 only)' {
 Describe 'Support: Office release' {
     $cases = @(
         @{ Name = 'Microsoft 365 Apps = OK';                       Office = (New-C2ROffice @('O365ProPlusRetail'));    Expected = 'OK';       Key = 'supOfficeM365' }
-        @{ Name = 'Office 2019 (volume) = Critical';               Office = (New-C2ROffice @('ProPlus2019Volume'));    Expected = 'Critical'; Key = 'supOfficeEnded' }
-        @{ Name = 'Office 2016 Click-to-Run (no year in id) = Critical'; Office = (New-C2ROffice @('HomeBusinessRetail')); Expected = 'Critical'; Key = 'supOfficeEnded' }
-        @{ Name = 'Office 2021 = Critical (ended 2026-10-13)';     Office = (New-C2ROffice @('ProPlus2021Retail'));    Expected = 'Critical'; Key = 'supOfficeEnded' }
+        @{ Name = 'Office 2019 (volume) = Warning (ended)';        Office = (New-C2ROffice @('ProPlus2019Volume'));    Expected = 'Warning'; Key = 'supOfficeEnded' }
+        @{ Name = 'Office 2016 Click-to-Run (no year in id) = Warning (ended)'; Office = (New-C2ROffice @('HomeBusinessRetail')); Expected = 'Warning'; Key = 'supOfficeEnded' }
+        @{ Name = 'Office 2021 = Warning (ended 2026-10-13)';      Office = (New-C2ROffice @('ProPlus2021Retail'));    Expected = 'Warning'; Key = 'supOfficeEnded' }
         @{ Name = 'Office LTSC 2024 = OK';                         Office = (New-C2ROffice @('ProPlus2024Volume'));    Expected = 'OK';       Key = 'supOfficeOK' }
-        @{ Name = 'Microsoft 365 + Visio 2019 = Critical (worst wins)'; Office = (New-C2ROffice @('O365ProPlusRetail', 'VisioPro2019Retail')); Expected = 'Critical'; Key = 'supOfficeEnded' }
-        @{ Name = 'MSI Office 2013 = Critical';                    Office = (New-MsiOffice '15.0.5603.1000');          Expected = 'Critical'; Key = 'supOfficeEnded' }
+        @{ Name = 'Microsoft 365 + Visio 2019 = ended (worst wins), Warning'; Office = (New-C2ROffice @('O365ProPlusRetail', 'VisioPro2019Retail')); Expected = 'Warning'; Key = 'supOfficeEnded' }
+        @{ Name = 'MSI Office 2013 = Warning (ended)';             Office = (New-MsiOffice '15.0.5603.1000');          Expected = 'Warning'; Key = 'supOfficeEnded' }
     )
     foreach ($c in $cases) {
         It $c.Name {
@@ -244,5 +251,92 @@ Describe 'Support: registration' {
         $script:Profile = 'home'
         try { (@(ConvertTo-SupportResults -Facts $facts | ForEach-Object { "$($_.Id)=$($_.Severity)" }) -join ',') | Should Be $work }
         finally { $script:Profile = 'work' }
+    }
+}
+
+Describe 'Support: Windows 10 end of support - plan the upgrade, not a broken PC' {
+    function Set-Esu { param($Facts, $Esu, [string]$EsuError) $Facts | Add-Member -NotePropertyName Esu -NotePropertyValue $Esu -Force; if ($EsuError) { $Facts.Errors['esu'] = $EsuError }; $Facts }
+
+    It 'Windows 10 ended, no ESU = Warning, the card says to plan the upgrade' {
+        $card = Get-Sup (Set-Esu (New-SupportFacts -Build 19045) ([pscustomobject]@{ Found = $false; Active = $false })) 'sup-1-windows'
+        $card.Severity | Should Be 'Warning'
+        $card.TextKey | Should Be 'supWin10Ended'
+        Get-ResultText $card 'summary' | Should Match 'plan the upgrade'
+    }
+    It 'an active ESU licence = Info' {
+        $card = Get-Sup (Set-Esu (New-SupportFacts -Build 19045) ([pscustomobject]@{ Found = $true; Active = $true })) 'sup-1-windows'
+        $card.Severity | Should Be 'Info'
+        $card.TextKey | Should Be 'supWin10Esu'
+        Get-HealthScore -Results @($card) | Should Be 100
+    }
+    It 'an ESU licence installed but not active = still Warning (no updates come)' {
+        (Get-Sup (Set-Esu (New-SupportFacts -Build 19045) ([pscustomobject]@{ Found = $true; Active = $false })) 'sup-1-windows').Severity | Should Be 'Warning'
+    }
+    It 'ESU not readable = Warning (never assumed)' {
+        (Get-Sup (Set-Esu (New-SupportFacts -Build 19045) $null 'Access denied') 'sup-1-windows').Severity | Should Be 'Warning'
+    }
+    It 'staying on Windows 10 on purpose can be accepted as "my setting" (no extra warning: not Critical)' {
+        $card = Get-Sup (New-SupportFacts -Build 19045) 'sup-1-windows'
+        $card.Source = 'Live'
+        Test-CanAcknowledge -Result $card | Should Be $true
+        Test-AcknowledgeNeedsWarning -Result $card | Should Be $false
+    }
+    It 'Windows 7 / 8 stays Critical and cannot be accepted' {
+        $card = Get-Sup (New-SupportFacts -Build 7601) 'sup-1-windows'
+        $card.Severity | Should Be 'Critical'
+        $card.Source = 'Live'
+        Test-CanAcknowledge -Result $card | Should Be $false
+    }
+    It 'Windows 10: no TPM, Secure Boot off and Windows 11 not ready are Info - nothing piled on top of the end of support' {
+        $results = @(ConvertTo-SupportResults -Facts (New-SupportFacts -Build 19045 -TpmPresent $false -SecureBoot $false))
+        (Get-Card $results 'sup-3-tpm').Severity | Should Be 'Info'
+        (Get-Card $results 'sup-4-secureboot').Severity | Should Be 'Info'
+        (Get-Card $results 'sup-5-win11').Severity | Should Be 'Info'
+        @($results | Where-Object { $_.Severity -eq 'Critical' }).Count | Should Be 0
+        @($results | Where-Object { $_.Severity -eq 'Warning' } | ForEach-Object Id) -join ',' | Should Be 'sup-1-windows'
+        Get-HealthScore -Results $results | Should Be 96
+    }
+    It 'Windows 10: legacy BIOS and TPM 1.2 / not ready are Info too' {
+        $results = @(ConvertTo-SupportResults -Facts (New-SupportFacts -Build 19045 -TpmVersion '1.2' -Uefi $false -SecureBoot $null))
+        (Get-Card $results 'sup-3-tpm').Severity | Should Be 'Info'
+        (Get-Card $results 'sup-4-secureboot').Severity | Should Be 'Info'
+        (Get-Sup (New-SupportFacts -Build 19045 -TpmReady $false) 'sup-3-tpm').Severity | Should Be 'Info'
+    }
+    It 'Windows 11: no TPM / Secure Boot off are still Warnings (not about an upgrade there)' {
+        (Get-Sup (New-SupportFacts -Build 26200 -TpmPresent $false) 'sup-3-tpm').Severity | Should Be 'Warning'
+        (Get-Sup (New-SupportFacts -Build 26200 -SecureBoot $false) 'sup-4-secureboot').Severity | Should Be 'Warning'
+    }
+    It 'texts in both languages' {
+        $card = Get-Sup (Set-Esu (New-SupportFacts -Build 19045) ([pscustomobject]@{ Found = $true; Active = $true })) 'sup-1-windows'
+        Get-ResultText $card 'title' | Should Match 'Extended Security Updates \(ESU\)'
+        Set-Language -Code 'uk'
+        try {
+            Get-ResultText $card 'title' | Should Match 'розширені оновлення безпеки \(ESU\)'
+            Get-ResultText (Get-Sup (New-SupportFacts -Build 19045) 'sup-1-windows') 'summary' | Should Match 'сплануйте оновлення'
+        }
+        finally { Set-Language -Code 'en' }
+    }
+}
+
+Describe 'Support: ESU licence collector (status only)' {
+    . (Join-Path $script:RepoRoot 'src\checks\Support.Collect.ps1')
+    It 'an activated ESU add-on = Active' {
+        Mock Get-CimInstance { [pscustomobject]@{ Name = 'Windows(R), Client-ESU-Year1 add-on for 10'; Description = 'Windows(R) Operating System, ESU'; LicenseStatus = 1 } }
+        $esu = Get-EsuFacts
+        $esu.Found | Should Be $true
+        $esu.Active | Should Be $true
+    }
+    It 'only the Windows licence itself (no ESU in its name) = not found' {
+        Mock Get-CimInstance { [pscustomobject]@{ Name = 'Windows(R), Professional edition'; Description = 'Windows(R) Operating System, RETAIL channel'; LicenseStatus = 1 } }
+        (Get-EsuFacts).Found | Should Be $false
+    }
+    It 'the ESU add-on installed but not licensed = Found, not Active' {
+        Mock Get-CimInstance { [pscustomobject]@{ Name = 'Windows(R), Client-ESU-Year1 add-on for 10'; Description = 'ESU'; LicenseStatus = 0 } }
+        (Get-EsuFacts).Active | Should Be $false
+    }
+    It 'the collector never selects the product key' {
+        $text = Get-Content (Join-Path $script:RepoRoot 'src\checks\Support.Collect.ps1') -Raw
+        ([regex]::Match($text, 'function Get-EsuFacts[\s\S]*?\n}').Value) | Should Not Match '-Property[^
+]*(ProductKey|OA3x)'
     }
 }

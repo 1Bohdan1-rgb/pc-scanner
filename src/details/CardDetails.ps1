@@ -10,8 +10,8 @@ $script:DetailsDialog = $null     # the open window and its running read
 
 $script:DetailsKinds = @{
     startup  = @{ Keys = @('perfStartupOK', 'perfStartupMany'); Glyph = 0xE8FD; Command = 'Get-StartupDetails' }
-    memory   = @{ Keys = @('perfRamOK', 'perfRamHigh', 'perfRamCritical'); Glyph = 0xE950; Command = 'Get-ProcessDetails' }
-    services = @{ Keys = @('hygServicesStopped', 'hygServicesOK'); Glyph = 0xE912; Command = 'Get-ServiceDetails' }
+    memory   = @{ Keys = @('perfRamOK', 'perfRamHigh', 'perfRamCritical', 'perfRamBusyNow'); Glyph = 0xE950; Command = 'Get-ProcessDetails' }
+    services = @{ Keys = @('hygServicesStopped', 'hygServicesOK', 'hygVendorUtility'); Glyph = 0xE912; Command = 'Get-ServiceDetails' }
 }
 $script:StartupSourceText = @{
     'HKCU-Run' = 'details.startup.source.userRun'; 'HKLM-Run' = 'details.startup.source.allRun'; 'HKLM-Run32' = 'details.startup.source.allRun32'
@@ -207,21 +207,26 @@ function Update-ProcessDetails {
     }
     if (-not @($Data.Cpu).Count) { Add-DetailsCaption -Ui $Ui -Key 'details.memory.cpuNone' }
     $notes = @(Get-Text -Key 'details.memory.note' -Arguments @{ seconds = [double]$Data.Seconds })
-    if ($Data.Unreadable) { $notes += Get-Text -Key 'details.memory.unreadable' -Arguments @{ count = [double]$Data.Unreadable } }
+    if ($Data.Unreadable) { $notes += Get-Text -Key (Get-RightsTextKey -Key 'details.memory.unreadable' -HadRights (Test-IsAdmin)) -Arguments @{ count = [double]$Data.Unreadable } }
     $Ui.NotesText.Text = $notes -join "`n"
 }
 
 function Update-ServiceDetails {
     param($Ui, $Data)
     $services = @(Get-SortedServiceDetails -Services $Data.Services)
+    $vendor = 0
     foreach ($service in $services) {
-        $badge = if ($service.Normal) { @{ Key = 'details.services.normal'; Brush = 'Unknown' } } else { @{ Key = 'details.services.stopped'; Brush = 'Warning' } }
+        $badge = if ($service.Normal) { @{ Key = 'details.services.normal'; Brush = 'Unknown' } }
+        elseif (Get-VendorUtilityName -Name $service.Name) { $vendor++; @{ Key = 'details.services.vendor'; Brush = 'Info' } }
+        else { @{ Key = 'details.services.stopped'; Brush = 'Warning' } }
         $sub = '{0} · {1}' -f (Get-SafeDetailName -Name $service.Name), (Get-Text -Key "details.services.start.$($service.StartType)")
         [void]$Ui.RowsPanel.Children.Add((New-DetailsRow -Title (Get-SafeDetailName -Name $service.DisplayName) -Sub $sub -Badges @($badge)))
     }
-    $look = @($services | Where-Object { -not $_.Normal }).Count
-    $Ui.SummaryText.Text = Get-Text -Key 'details.services.summary' -Arguments @{ look = [double]$look; normal = [double]($services.Count - $look) }
-    $Ui.NotesText.Text = Get-Text -Key 'details.services.note'
+    $notNormal = @($services | Where-Object { -not $_.Normal }).Count
+    $look = $notNormal - $vendor
+    $Ui.SummaryText.Text = Get-Text -Key $(if ($vendor) { 'details.services.summaryVendor' } else { 'details.services.summary' }) `
+        -Arguments @{ look = [double]$look; normal = [double]($services.Count - $notNormal); vendor = [double]$vendor }
+    $Ui.NotesText.Text = Get-Text -Key $(if ($vendor -and -not $look) { 'details.services.noteVendor' } else { 'details.services.note' })
     if (-not $services.Count) { $Ui.MessageText.Text = Get-Text -Key 'details.services.none'; $Ui.MessageText.Visibility = 'Visible' }
 }
 

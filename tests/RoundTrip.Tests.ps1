@@ -131,7 +131,10 @@ Describe 'Round trip: every collector on this PC' {
     $script:WorkerPool.Open()
     foreach ($check in @($script:CheckRegistry)) {
         # the same way a scan runs it, in a dedicated runspace
-        $job = Start-BackgroundJob -Dedicated -Files $check.Background.Files -Command $check.Background.Command -Parameters (Get-BackgroundParameters -Background $check.Background)
+        $parameters = Get-BackgroundParameters -Background $check.Background
+        # driver updates: only what Windows already knows (WUA offline search) - no test goes to the network
+        if ($check.Id -eq 'driverupdates') { $parameters = @{ Online = $false } }
+        $job = Start-BackgroundJob -Dedicated -Files $check.Background.Files -Command $check.Background.Command -Parameters $parameters
         $deadline = [Diagnostics.Stopwatch]::StartNew()
         while (-not $job.Handle.IsCompleted -and $deadline.ElapsedMilliseconds -lt ($check.TimeoutMs + 30000)) { Start-Sleep -Milliseconds 50 }
         $facts = if ($job.Handle.IsCompleted) { Receive-BackgroundJob -Job $job }
@@ -152,7 +155,7 @@ Describe 'Round trip: every collector on this PC' {
             ($fromCopy -join "`n") | Should BeExactly ($original -join "`n")
         }
     }
-    It 'all checks of the registry were covered' { @($script:CheckRegistry).Count | Should Be 23 }
+    It 'all checks of the registry were covered' { @($script:CheckRegistry).Count | Should Be 24 }
     $script:WorkerPool.Close()
     $script:CheckFacts = $savedFacts
 }

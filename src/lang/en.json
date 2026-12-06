@@ -1,4 +1,4 @@
-{
+﻿{
   "_meta": {
     "code": "en",
     "name": "English",
@@ -7,7 +7,7 @@
   "app": {
     "title": "PC Scanner",
     "windowTitle": "PC Scanner {version}",
-    "subtitle": "Portable diagnostic & repair",
+    "switchingLanguage": "Switching the language...",
     "mockBadge": "DEMO"
   },
   "lang": {
@@ -15,7 +15,107 @@
     "uk": "UA",
     "tip": "Language / Мова"
   },
+  "premium": {
+    "close": "Close",
+    "schedule": {
+      "title": "24/7 protection",
+      "notReady": "Starting with Windows is switched off in this version. Guardian keeps working while PC Scanner is open.",
+      "cancelled": "Windows did not get a confirmation, so 24/7 protection was not turned on. Guardian keeps working while PC Scanner is open. You can try again with \"Turn on 24/7 protection\".",
+      "failed": "24/7 protection could not be turned on: {reason}. Guardian keeps working while PC Scanner is open."
+    },
+    "key": {
+      "badge": "P R E M I U M",
+      "line": "Guardian + safe drivers",
+      "note": "Watches over this PC around the clock and installs drivers the safe way.",
+      "more": "Learn more  ›",
+      "tip": "What Premium holds"
+    },
+    "activate": {
+      "windowTitle": "Enter code",
+      "title": "Enter your activation code",
+      "subtitle": "The code arrives by e-mail after payment. One code, one PC.",
+      "label": "ACTIVATION CODE",
+      "hint": "Paste the whole code - extra spaces at its start and end are removed.",
+      "button": "Activate",
+      "activating": "Activating...",
+      "retry": "Try again",
+      "done": "Activated ✓",
+      "doneNote": "PRO works on this PC. Guardian starts by itself and watches over the PC 24/7. To let 24/7 protection start with Windows, Windows will ask once for confirmation (UAC) - click \"Yes\", this is normal.",
+      "finish": "Done",
+      "error": {
+        "empty": "Enter your activation code - it arrives by e-mail after payment.",
+        "network": "No connection to the activation server. Check the internet and try again.",
+        "invalid": "This code was not found. Check that it was copied in full.",
+        "utilized": "This code is already activated on another PC. One code, one PC: free it there, or write to us - we will help.",
+        "activated": "This code is already activated for this PC. If PRO does not work, write to us - we will help.",
+        "expired": "This code has expired. Renew the subscription to get PRO back.",
+        "cancelled": "The subscription for this code was cancelled.",
+        "sandbox": "This is a test (sandbox) code - it does not work in the real version of PC Scanner.",
+        "config": "Activation is not set up in this version of PC Scanner yet.",
+        "other": "Could not activate: {message}"
+      }
+    },
+    "panel": {
+      "windowTitle": "Premium",
+      "title": "Guardian + safe drivers",
+      "subtitle": "A calm watch over your PC and drivers without the risk - in one subscription.",
+      "includesCaption": "WHAT IS INCLUDED",
+      "includes": {
+        "guardian": "Guardian",
+        "guardianNote": "watches over your PC around the clock, in the background.",
+        "drivers": "Safe driver installation",
+        "driversNote": "with automatic roll-back when a driver did not help.",
+        "mascot": "A living guardian on your desktop",
+        "mascotNote": "walks out from the corner of the screen when there is something to tell, and its colour shows the state of the PC: green, yellow or red."
+      },
+      "stepsCaption": "HOW IT IS TURNED ON",
+      "steps": {
+        "trial": "You press \"Try 7 days\" - a secure Freemius page opens.",
+        "code": "An activation code arrives by e-mail.",
+        "enter": "You enter the code once - Premium is tied to this PC.",
+        "after": "From then on it keeps working, $2.90/month."
+      },
+      "trial": "Try 7 days free",
+      "trialNote": "Then $2.90/month, cancel any time.",
+      "haveCode": "Already have a code?",
+      "enterCode": "Enter code",
+      "notConfigured": "The payment page is not set up in this version of PC Scanner yet - nothing was opened and nothing was charged.",
+      "opened": "Freemius' secure page was opened in your browser. After it, the activation code arrives by e-mail - enter it here, in \"Enter code\".",
+      "browserFailed": "The browser could not be opened. Copy the link and open it yourself: {url}"
+    },
+    "manage": {
+      "badge": "P R O   A C T I V A T E D",
+      "activeUntil": "Active until {date}",
+      "trialUntil": "Trial until {date} · then subscribe",
+      "renewing": "Active · renews at {price}/month",
+      "cancelledUntil": "Active until {date} · subscription cancelled",
+      "activeLicence": "Active on this PC",
+      "activeOwner": "Active on this PC (owner key) · no subscription",
+      "monitorOn": "24/7 protection on · starts with Windows",
+      "monitorOff": "24/7 protection is not on",
+      "monitorRegistering": "Turning on 24/7 protection - confirm Windows' prompt...",
+      "monitorFailed": "24/7 protection is not on - Windows refused (details in the log)",
+      "monitorPortable": "24/7 protection - only in the installed version of PC Scanner",
+      "enableButton": "Turn on 24/7 protection",
+      "drivers": "Safe drivers - active",
+      "manageButton": "Manage subscription",
+      "cancelLink": "Cancel subscription",
+      "manageTitle": "Manage subscription",
+      "manageText": "The subscription, payments and invoices are managed in your Freemius account. Sign in with the e-mail the activation code came to (the link is in the e-mail from Freemius). PC Scanner does not see your payment and changes nothing in the subscription.",
+      "cancelTitle": "Cancel subscription",
+      "cancelText": "The subscription is cancelled in your Freemius account. Sign in with the e-mail the activation code came to (the link is in the e-mail from Freemius). A free trial without a card needs no cancelling: it simply ends and nothing is charged. PC Scanner itself cancels nothing.",
+      "openPortal": "Open Freemius account"
+    }
+  },
   "about": {
+    "noPrompt": {
+      "label": "Start PC Scanner without the Administrator (UAC) prompt - for this account",
+      "note": "Off by default. On: its shortcut starts PC Scanner with Administrator rights through a task of this account only - and only from Program Files, which only Administrators can change. Every start checks that again.",
+      "on": "On: PC Scanner now starts from its shortcut without the UAC prompt. Untick to ask again.",
+      "off": "Off: PC Scanner asks for Administrator rights at start again.",
+      "offFailed": "It could not be turned off (see the log). It is still on.",
+      "refused": "Not turned on: {reasons}. Nothing was changed."
+    },
     "title": "About",
     "name": "PC Scanner",
     "version": "Version {version}",
@@ -38,6 +138,19 @@
     "copyright": "© 2026 Bohdan Zvarych. All rights reserved.",
     "close": "Close"
   },
+  "whatsNew": {
+    "windowTitle": "What's new",
+    "badge": "UPDATE",
+    "title": "What's new in {version}",
+    "items": [
+      "Guardian - round-the-clock background watch over your PC (PRO)",
+      "Safe driver replacement with automatic rollback (PRO)",
+      "Premium subscription + 7 days free",
+      "More reliable start - antivirus no longer silently blocks the app",
+      "Smoother window resizing and small improvements"
+    ],
+    "gotIt": "Got it"
+  },
   "top": {
     "aboutTip": "About",
     "remote": "REMOTE: {name}",
@@ -52,6 +165,8 @@
     "saveReportTip": "Save all results as one HTML file in the reports folder and open it in the browser",
     "openLogs": "Open logs folder",
     "openLogsTip": "Open the logs folder next to Start.bat",
+    "feedback": "Send feedback",
+    "feedbackTip": "Opens the feedback form in your browser: what works, what doesn't, ideas. Your versions, to type into the form if you like (nothing is sent): {versions}",
     "copied": "Copied!"
   },
   "header": {
@@ -89,17 +204,13 @@
     "ac": "Plugged in"
   },
   "scan": {
+    "interrupted": "The scan was interrupted: there are no current results. Scan again.",
     "otherPcUnavailable": "Scanning another PC is not part of this edition of PC Scanner. Nothing was read.",
     "title": "Scan",
     "subtitle": "Read-only health check of this PC.",
     "permission": "I have the owner's permission to scan this device",
-    "type": "SCAN TYPE",
-    "quick": "Quick scan",
-    "quickTime": "about 20 s",
-    "full": "Full scan",
-    "fullTime": "about 30 s",
-    "hintQuick": "{count} checks: disks, crashes, drivers, printers, performance, audio / camera, Office / Teams, security, updates, battery, network, time, encryption, join.",
-    "hintFull": "{count} checks: everything in Quick plus the state of the Windows component store (read only, a few seconds). Repairing system files (DISM + SFC) is a separate fix in Quick tools, not part of the scan.",
+    "time": "about 30 s",
+    "hint": "One scan, about 30 s: {count} checks - disks, crashes, security, updates, network and the rest, plus the state of the Windows component store (read only). Driver updates are a separate step after the scan, in the Drivers block. Repairing system files (DISM + SFC) is a separate fix on its card, not part of the scan.",
     "button": "Scan",
     "scanning": "Scanning...",
     "again": "Scan again",
@@ -117,16 +228,19 @@
     "Warning": "Warning",
     "OK": "OK",
     "Unknown": "Not checked",
-    "Info": "Info"
+    "Info": "Info",
+    "acknowledged": "Accepted by you"
   },
   "undo": {
+    "blocked": "Blocked until the PC restarts: the stop of an earlier step was not confirmed.",
+    "viewOnly": "Not available in view-only mode: PC Scanner changes nothing on this PC.",
     "button": "Undo changes",
     "tip": "Roll the system back to a Windows restore point (for example, the one PC Scanner created before its fixes). The PC restarts.",
     "needsAdmin": "Administrator rights needed: start PC Scanner with Start.bat and accept the Windows prompt.",
     "reading": "Reading the restore points...",
     "starting": "Starting System Restore - Windows will restart the PC now...",
     "pickCaption": "RESTORE POINT",
-    "pickText": "Choose the state to return the system to. The first one is the restore point PC Scanner created before its fixes.",
+    "pickText": "Choose the state to return the system to. Restore points made by PC Scanner, if there are any, are listed first.",
     "pointPcScanner": "PC Scanner - before fixes, {time}",
     "pointOther": "{name}, {time}",
     "pointNoName": "Unnamed restore point",
@@ -135,7 +249,7 @@
     "confirmYes": "Yes, roll back",
     "status": {
       "off": "System Restore (System Protection) is turned off on this PC, so there are no restore points and changes cannot be rolled back. It can be turned on in Control Panel > System > System Protection.",
-      "none": "This PC has no restore point yet, so changes cannot be rolled back. PC Scanner creates one before its first fix.",
+      "none": "This PC has no restore point yet, so changes cannot be rolled back. PC Scanner tries to create one before its first fix.",
       "error": "The list of restore points could not be read. Nothing was changed."
     },
     "errorDetail": "Details: {error}",
@@ -144,11 +258,15 @@
   },
   "health": {
     "caption": "PC health score",
-    "tip": "Starts at 100: each critical issue takes 15 points, each warning 4. 80-100 is good, 50-79 has room to improve, below 50 needs attention.",
+    "tip": "Starts at 100: each critical issue takes 15 points, each warning 4 (all warnings together at most 40). A scanned PC never gets less than 15. 80-100 is good, 50-79 has room to improve, below 50 needs attention.",
     "none": "Run a scan to see the score",
     "good": "PC is in good shape",
     "fair": "Room for improvement",
-    "poor": "Needs attention"
+    "poor": "Needs attention",
+    "partialUnknown": "Scan incomplete: {count} checks could not run - the score is approximate",
+    "partialNotAdmin": "Scanned without Administrator rights - the score is approximate",
+    "failed": "Could not check",
+    "failedText": "Most of the scan could not run ({count} of {total} checks) - there is no score. Run the scan again, or start PC Scanner as Administrator."
   },
   "filter": {
     "criticalTip": "Show only critical issues (click again to show all)",
@@ -162,13 +280,29 @@
     "filtered": "Showing {shown} of {total} · {severity} only",
     "showAll": "Show all",
     "noResultsTitle": "No results yet",
-    "noResultsText": "Tick the permission box, choose Quick or Full, and press Scan.",
+    "noResultsText": "Tick the permission box and press Scan.",
     "scanningTitle": "Scanning...",
     "scanningText": "Results will appear here when the scan finishes.",
     "filterEmptyTitle": "No {severity} items",
     "filterEmptyText": "Nothing to show for this filter."
   },
   "card": {
+    "related": {
+      "note": "Same fault as a more serious card: counted once in the health score."
+    },
+    "ack": {
+      "button": "This is my setting",
+      "undo": "Count it as a problem again",
+      "tip": "It is set like this on purpose: stop counting it as a problem on this PC (it moves to \"Your settings\")",
+      "undoTip": "Show this finding as a problem again",
+      "note": "Marked by you as an intended setting on this PC: not counted as a problem and not in the health score.",
+      "next": "Marked as your setting. To fix it, first choose \"Count it as a problem again\".",
+      "confirmTitle": "Accept it as your setting?",
+      "confirmText": "This finding will no longer count as a problem on this PC. It moves to the \"Your settings\" section as \"Accepted by you\", does not lower the health score and is not offered for fixing. You can count it as a problem again at any time. It is remembered only for this PC.",
+      "criticalTitle": "Leave this PC without this protection?",
+      "criticalText": "This is not just a preference: the PC signs in by itself with a password stored on it. Anyone who can reach this PC gets into the account, and the stored password can be read. Accept it only if that is on purpose (for example a kiosk or a test machine). It moves to \"Your settings\" and no longer lowers the health score. If it gets worse later, it is shown as a problem again. You can count it as a problem again at any time.",
+      "criticalButton": "Yes, it is off on purpose"
+    },
     "whatsWrong": "WHAT'S WRONG",
     "why": "WHY IT MATTERS",
     "whyMore": "MORE DETAIL",
@@ -185,18 +319,116 @@
     "toolBelow": "\"{title}\" below"
   },
   "fix": {
+    "guardianTag": "PRO - Guardian",
+    "guardianTagTip": "Safe driver installation is part of the Guardian subscription (PRO); the free scan finds which drivers are needed.",
+    "guardianTagActive": "PRO ✓",
+    "guardianTagActiveTip": "Safe driver installation - part of Guardian (PRO), activated on this PC.",
+    "closeAgainText": "The stop is still being confirmed. If you close right now, it stays unconfirmed, and what the step took away (a service, the network) may not be put back until the PC restarts. Wait?",
+    "block": {
+      "gateText": "PC Scanner could not record that a change is starting. Without that it could not guarantee that two changes do not overlap, so this action was not started.",
+      "busyText": "Another change is still running on this PC (in this window or in another PC Scanner). The next one starts only after it has ended. This action was not started.",
+      "later": "Later",
+      "restart": "Restart PC",
+      "restartNote": "It has to be \"Restart\". \"Shut down\" does not lift the block: with Fast Startup it does not restart Windows.",
+      "unconfirmedText": "PC Scanner could not confirm that the step has stopped: the work it handed to Windows may still be running. The result is unknown and was not checked. Fixes are blocked until the PC restarts.",
+      "unconfirmedTitle": "Stop not confirmed",
+      "text": "A destructive step (DISM / SFC, System Restore or a disk cleanup) may still be running inside Windows. So that nothing runs on top of it, PC Scanner starts no fix until the PC restarts. Scanning still works.",
+      "title": "Stop not confirmed: fixes are blocked until the PC restarts"
+    },
+    "notLoggedText": "This action deletes for good, and PC Scanner does not delete anything it cannot record. The action log could not be written (read-only drive or no access to the logs folder), so it was not started.",
+    "notLoggedTitle": "Not run: the log cannot be written",
+    "summaryNotVerified": "The result could not be confirmed. Files may have been deleted, completely or in part; how much is not known. The details are in the action log.",
+    "failedTitle": "Not done: {title}",
+    "failedLog": "The exact error is in the action log (\"Open logs\").",
+    "failed": {
+      "timeoutUnverified": {
+        "text": "The step did not finish in the time allowed, so it failed. Windows may still finish it in the background: whether it did is not known. Fixes are not blocked, and you can try again.",
+        "short": "did not finish in time"
+      },
+      "cancelled": {
+        "text": "The step was interrupted because PC Scanner was closing. Part of it may have been done.",
+        "short": "interrupted"
+      },
+      "noResult": {
+        "text": "The process of the step ended without saying what it did, so this is not a success. Part of it may have been done. Scan again to see the state now.",
+        "short": "ended without a result"
+      },
+      "notStarted": {
+        "text": "The process for this step did not start, so the step changed nothing. An antivirus may be holding it back. The exact error is in the action log.",
+        "short": "the step did not start"
+      },
+      "stopUnconfirmed": {
+        "text": "The stop was not confirmed: the work may still be running in Windows. Fixes are blocked until the PC restarts.",
+        "short": "stop not confirmed"
+      },
+      "timeoutStopped": {
+        "text": "The step did not finish in the time allowed. PC Scanner stopped it and confirmed that none of its processes are left. Part of it may have been done. You can try again.",
+        "short": "took too long and was stopped"
+      },
+      "mixed": {
+        "text": "Files stayed for several reasons (in use, access refused or another error). The numbers are in the action log.",
+        "short": "several reasons, see the log"
+      },
+      "deleteFailed": {
+        "text": "Windows did not delete the files. The exact error is in the action log.",
+        "short": "files could not be deleted"
+      },
+      "profileUnknown": {
+        "text": "The profile folder of the signed-in user could not be read, so its files were not looked at.",
+        "short": "the user's profile could not be read"
+      },
+      "browserRunning": {
+        "text": "The browser is still running and holds its files. Close all its windows and its icon next to the clock, then try again.",
+        "short": "the browser is still running"
+      },
+      "accessDenied": {
+        "text": "Windows refused access. Possible causes: the permissions of the file or setting, tamper protection or an antivirus. The exact error is in the action log.",
+        "short": "Windows refused access"
+      },
+      "viewOnly": {
+        "short": "view-only mode",
+        "text": "PC Scanner runs in view-only mode and refused this step. Start it again with Administrator rights to use fixes."
+      },
+      "inUse": {
+        "short": "a file is in use by another program",
+        "text": "A file it needs is in use by another program (for example an open browser, Teams, Outlook or a print job). Close that program and click the button again."
+      },
+      "admin": {
+        "short": "no permission (administrator rights needed)",
+        "text": "Windows refused access: this needs administrator rights. Close PC Scanner, start it again with \"Run as administrator\" and try once more."
+      },
+      "policy": {
+        "short": "blocked by a policy",
+        "text": "A company or group policy on this PC does not allow this change. Ask your IT administrator - PC Scanner never overrides a policy."
+      },
+      "timeout": {
+        "short": "took too long",
+        "text": "It did not finish in the time allowed - the PC may be busy, or Windows is waiting for something. Wait a moment and try again; if it keeps happening, restart the PC and try again."
+      },
+      "unknown": {
+        "short": "reason unknown",
+        "text": "PC Scanner could not tell why it failed. Try again; if it does not help, restart the PC and try once more."
+      }
+    },
     "confirmTitle": "Run fix: {title}?",
     "run": "Run fix",
     "risk": {
-      "low": "Risk: low - safe, changes nothing permanent.",
-      "medium": "Risk: medium - safe, but briefly interrupts something.",
+      "mayRemove": "Risk: Defender may delete or quarantine what it finds, including files you need. \"Undo changes\" will not bring them back.",
+      "noUndo": "No guaranteed undo: \"Undo changes\" may not take this action back.",
+      "removes": "Risk: removes settings without a full copy - treat it as permanent: undo may not bring them back.",
+      "deletes": "Risk: deletes for good - \"Undo changes\" and a restore point will not bring it back.",
+      "reversible": "Reversible: this change can be switched back.",
+      "low": "Risk of disruption: low.",
+      "medium": "Risk: medium - may interrupt something or change how it works.",
       "high": "Risk: high - only run if you understand what it does."
     },
     "note": {
+      "noRestorePoint": "No new restore point was created in this session: you chose to continue without one.",
       "dropsNetwork": "The internet connection will drop for a few seconds. Remote sessions (TeamViewer, RDP, VPN) may disconnect.",
       "reboot": "A restart is needed afterwards.",
       "noReboot": "No restart needed.",
-      "restorePoint": "Before the first fix, PC Scanner creates a Windows restore point (can take up to a minute).",
+      "restorePointRequired": "A new restore point is created first and is required: if Windows cannot create one, nothing is installed or changed.",
+      "restorePoint": "Before the first fix, PC Scanner tries to create a Windows restore point (can take up to a minute). If it cannot, it tells you and asks whether to continue without one.",
       "recheck": "Afterwards the \"{category}\" check runs again automatically to see whether it helped.",
       "openOnly": "Only opens a Windows tool. Nothing is changed.",
       "openRestart": "Windows Memory Diagnostic asks in its own window whether to restart now or at the next start. Nothing restarts before you choose.",
@@ -206,9 +438,10 @@
     "needsAdminTitle": "\"{title}\" needs administrator rights",
     "needsAdminText": "PC Scanner is not running as Administrator, so Windows would refuse this fix. Close PC Scanner and start it again with Start.bat, then accept the Administrator (UAC) prompt. Nothing was changed.",
     "viewOnlyTitle": "\"{title}\" is not available in view-only mode",
-    "viewOnlyText": "PC Scanner was started in view-only mode (the Administrator prompt was declined), so it does not change anything on this PC. To use fixes, close PC Scanner, start \"Запустити PC Scanner.bat\" or Start.bat again and click \"Yes\" on the Administrator (UAC) prompt. Nothing was changed.",
+    "viewOnlyText": "PC Scanner was started in view-only mode (the Administrator prompt was declined), so it does not change anything on this PC. To use fixes, close PC Scanner, start \"PC Scanner.exe\" again and click \"Yes\" on the Administrator (UAC) prompt. Nothing was changed.",
     "timeout": "did not finish in time",
     "banner": {
+      "stopping": "Stopping the step and confirming that it has ended...",
       "restorePoint": "Creating a restore point (can take up to a minute)...",
       "enabling": "Turning on System Protection and creating a restore point...",
       "running": "Running: {command}",
@@ -220,10 +453,30 @@
       "batch": "Fix {n} of {total}: {title} - {command}"
     },
     "outcome": {
+      "noRestorePoint": "Not run - no restore point",
+      "refused": "Not run - the request was refused",
+      "precheck": "Not run - conditions for the start are not met",
+      "programRunning": "Not run - the program has to be closed first",
+      "updatesInstalling": "Not run - Windows is installing updates",
+      "pendingRestart": "Not run - Windows is waiting for a restart",
+      "noSpace": "Not run - too little free space",
+      "noInternet": "Not run - no internet connection",
+      "viewOnly": "Not run - view-only mode",
+      "endUnknown": "End unknown ⚠️ - it may have run",
+      "partial": "Partly done ⚠️ - not everything worked",
+      "stopped": "Interrupted ⚠️ - part may have been done",
+      "busy": "Not run - another change is still running",
+      "rebootRequired": "Not run - fixes are blocked until the PC restarts",
+      "stopUnconfirmed": "Stop not confirmed ⚠️ - fixes wait for a restart of the PC",
+      "cancelledProtection": "Cancelled - the fix did not run; System Protection may now be on",
+      "notRun": "Not run",
+      "unverified": "Not verified ⚠️ - could not check the result",
       "fixed": "Fixed ✅",
       "ok": "Done ✅ - the check is OK",
       "still": "Still a problem ⚠️",
       "failed": "Fix failed ❌ - see the log",
+      "failedReason": "Fix failed ❌ - {reason}",
+      "restart": "Applied ✅ - takes effect after a restart",
       "cancelled": "Cancelled - nothing was changed",
       "blocked": "Not run - administrator rights needed",
       "done": "Done ✅"
@@ -247,25 +500,33 @@
       "closeTip": "Hide this summary"
     },
     "rp": {
+      "timedOut": "Windows did not finish creating it in the time allowed.",
+      "notListed": "No new restore point appeared in the Windows list.",
+      "notVerified": "The list of restore points could not be read, so PC Scanner cannot confirm that one was created.",
       "offTitle": "System Protection is turned off",
       "offText": "System Protection (restore points) is turned off for drive C:. A restore point lets you undo system changes if something goes wrong. PC Scanner can turn it on now (Windows then uses a small part of the disk, usually a few GB) and create a restore point before the fix.\n\nTurn on System Protection?",
       "enable": "Turn on and continue",
       "notNow": "Not now",
       "offShort": "System Protection is turned off and was not turned on.",
-      "failedTitle": "No restore point",
-      "failedText": "A restore point could not be created.\n\nReason: {error}\n\nThe fix itself is small and can be undone, but there is no safety copy of the system settings. Continue without a restore point?",
+      "failedTitle": "The restore point could not be created",
+      "failedText": "A new restore point could not be created or confirmed.\n\nReason: {error}\n\nWithout it, you may not be able to undo what this fix changes. Continue without a restore point?",
       "continueWithout": "Continue without it",
-      "limitTitle": "Restore point already exists",
-      "limitText": "Windows creates at most one restore point per 24 hours, so no new one was made. The most recent one is from {time} and can be used to undo changes. Continuing with the fix.",
+      "limitTitle": "No new restore point was created",
+      "limitText": "Windows creates at most one restore point per 24 hours, so no new one was made. The most recent one is from {time}: it does not contain changes made after that time, so going back to it would undo those too. Continue without a new restore point?",
+      "requiredTitle": "\"{title}\" did not run",
+      "requiredText": "Nothing was changed: this fix runs only after a new restore point, and none could be created.",
+      "requiredReason": "Reason: {error}",
+      "requiredProtection": "While trying, System Protection may have been turned on for drive C:; nothing else was changed.",
+      "requiredLimit": "Windows creates at most one restore point per 24 hours; the most recent one is from {time}, so no new one was made.",
       "continue": "Continue",
       "status": {
         "created": "created {time}",
         "limit": "not created (Windows allows one per 24 h; latest {time})",
-        "skipped": "not created - continued without it"
+        "skipped": "not created or not confirmed - continued without it"
       }
     },
     "closeTitle": "A fix is still running",
-    "closeText": "Closing now can interrupt it - for example leave the network disconnected between \"ipconfig /release\" and \"/renew\", or stop a virus scan halfway. Wait until it finishes?",
+    "closeText": "If you close now, the running step is stopped and part of it may stay done. Only for a destructive step (DISM / SFC, System Restore, disk cleanup) whose stop cannot be confirmed are fixes blocked until the PC restarts. Wait until it finishes?",
     "closeAnyway": "Close anyway",
     "closeWait": "Wait",
     "recheckSummary": "{category}: {ok}/{total} OK",
@@ -275,7 +536,29 @@
       "text": "Nothing was changed. Please fix this first, then try again:",
       "admin": "PC Scanner is not running as Administrator. Close it and start it again with Start.bat, then accept the Administrator prompt.",
       "internet": "No internet connection. The repair downloads the damaged parts from Windows Update.",
-      "space": "Less than {cfg.repair.minFreeGB} GB free on drive C:. Free up space first (for example with \"Free up disk space\")."
+      "space": "Less than {cfg.repair.minFreeGB} GB free on drive C:. Free up space first (for example with \"Free up disk space\").",
+      "spaceNumbers": "Now {free} GB free on drive C:, the repair needs {need} GB - {missing} GB short.",
+      "spaceOffer": "PC Scanner can free up space first with \"{cleanup}\" (temporary files, Recycle Bin, Delivery Optimization files, Windows Update leftovers). Before anything is deleted you see what and how much, and confirm it. Downloads, Documents and Desktop are never touched.",
+      "freeSpaceNow": "Free up space now",
+      "close": "Close"
+    },
+    "spaceUnblock": {
+      "stillLowTextNoGain": "The cleanup did not free space: {before} GB free before, {after} GB now - the repair needs {need} GB, {missing} GB more. The rest has to be freed by hand:",
+      "enoughTextNoGain": "The cleanup did not free space: {before} GB free before, {after} GB now ({need} GB needed). \"{repair}\" can start now.",
+      "enoughTitle": "Enough space now",
+      "enoughText": "Freed {freed} GB: {before} GB free before, {after} GB now ({need} GB needed). \"{repair}\" can start now.",
+      "startRepair": "Start \"{repair}\"",
+      "later": "Later",
+      "stillLowTitle": "Still too little space",
+      "stillLowText": "Freed {freed} GB: {before} GB free before, {after} GB now - the repair needs {need} GB, {missing} GB more. The rest has to be freed by hand:",
+      "tips": [
+        "Move photos and videos to an external drive or to the cloud (OneDrive, Google Photos).",
+        "Look through Downloads: installers and archives are often no longer needed.",
+        "Uninstall programs and games you do not use (Settings > Apps).",
+        "If the Recycle Bin still holds files you do not need, empty it.",
+        "\"Show what's using space\" lists the biggest folders on drive C: (it only shows them, it deletes nothing)."
+      ],
+      "showSpace": "Show what's using space"
     },
     "restart": {
       "title": "The PC restarts",
@@ -301,9 +584,11 @@
     "hint": {
       "home": "Home PC: encryption and domain / Entra are shown as info only; the group policy tool is hidden.",
       "work": "Work PC: encryption off on a laptop is a warning, suspended encryption is critical; domain / Entra is checked."
-    }
+    },
+    "rerating": "Re-rating the findings for {profile}..."
   },
   "ticket": {
+    "ackTag": " (accepted by the user as intended)",
     "remote": "Remote scan of {name} ({ip}) by {operator} from {operatorPc}",
     "space": "WHAT'S USING SPACE",
     "spaceDrive": "Drive {drive} (folders skipped: {skipped})",
@@ -332,6 +617,7 @@
     "stability": "Stability",
     "hardware": "Hardware health",
     "drivers": "Drivers",
+    "driverupdates": "Driver updates",
     "defender": "Defender",
     "updates": "Windows Update",
     "battery": "Battery",
@@ -358,6 +644,7 @@
     "stability": "Reading Event Viewer for blue screens, sudden shutdowns and program crashes",
     "hardware": "Checking hardware health: hardware and disk errors, memory test, CPU throttling, BIOS age, display, USB",
     "drivers": "Looking for devices with driver problems",
+    "driverupdates": "Asking Windows Update which driver updates it offers",
     "defender": "Checking Microsoft Defender (protection, signatures, scans, threats)",
     "updates": "Checking Windows Update (last install, restart, service, failed updates)",
     "battery": "Reading battery health",
@@ -379,14 +666,15 @@
     "search": "Checking Windows Search, Outlook mail in the index, the default browser and the browser cache"
   },
   "diskUsage": {
+    "modeViewOnly": "View only: nothing can be removed or cleaned here. Folders can only be opened.",
     "title": "What's taking up disk space",
     "heading": "What's taking up space on drive {drive}",
-    "modeLocal": "Removing always starts the program's own uninstaller — PC Scanner never deletes anything itself. You are asked before every action.",
+    "modeLocal": "\"Remove\" starts the program's own uninstaller. \"Clean\" deletes temporary files or empties the Recycle Bin for good. You are asked before every action.",
     "modeRemote": "These are another PC's results: only the sizes the scan brought along are shown, without action buttons. Temp files, Recycle Bin and Downloads are those of the person signed in at that PC.",
     "allFolders": "All folders on the drive",
     "refresh": "Refresh",
     "reading": "Reading...",
-    "notRead": "Could not be read. Nothing was changed.",
+    "notRead": "Could not be read.",
     "fixRunning": "A fix is running right now. Please wait until it has finished.",
     "folders": {
       "heading": "Heaviest folders",
@@ -422,12 +710,12 @@
     "uninstallFailed": "The uninstaller of this program could not be started. Remove it in Settings > Apps > Installed apps.",
     "clean": {
       "tempTitle": "Clean temporary files?",
-      "tempText": "Temporary files older than a day will be deleted from this account's temp folder and Windows' temp folder.",
+      "tempText": "Temporary files older than a day will be deleted for good from this account's temp folder and Windows' temp folder. This cannot be undone.",
       "tempNote": "Files in use are skipped. Personal folders are never touched.",
       "recycleTitle": "Empty the Recycle Bin?",
       "recycleText": "All files in this account's Recycle Bin on the Windows drive will be deleted for good.",
       "recycleNote": "⚠ This cannot be undone.",
-      "failed": "Cleaning failed. The details are in the log."
+      "failed": "Cleaning failed or could not be confirmed; part may already be deleted. The details are in the log."
     }
   },
   "space": {
@@ -508,6 +796,7 @@
       }
     },
     "memory": {
+      "unreadableElevated": "Protected Windows processes whose processor use could not be measured: {count}.",
       "button": "Show what's using memory",
       "title": "What's using memory and the processor",
       "reading": "Measuring the running programs for a few seconds...",
@@ -528,6 +817,9 @@
       "summary": "{look} to look at, {normal} normally stopped.",
       "stopped": "Stopped",
       "normal": "Normally stopped",
+      "vendor": "Vendor utility",
+      "summaryVendor": "{look} to look at, {normal} normally stopped, {vendor} vendor utility (usually harmless).",
+      "noteVendor": "\"Vendor utility\" is usually harmless when stopped and needs no start. Nothing can be changed here: the card has the button that sets it to Manual.",
       "none": "No automatic service is stopped.",
       "note": "\"Normally stopped\" means these start late, only when needed, or stop by themselves when their work is done. Nothing can be changed here: to start a service, use \"Start a stopped automatic service\" on the card.",
       "start": {
@@ -594,17 +886,32 @@
     "ransomware": { "terms": ["ransomware"], "tip": "Malware that locks your files and demands money." }
   },
   "result": {
+    "supTpmVersionUnknownElevated": {
+      "title": "TPM present, version not read",
+      "summary": "Windows did not report the version",
+      "whyLine": "The version decides whether Windows 11 can run, and it could not be read.",
+      "next": "Nothing needs to be done.",
+      "details": "A TPM (security chip) is present, but Windows did not report its version.",
+      "why": "Information only."
+    },
+    "srchIndexUnknownElevated": {
+      "title": "Search index size: not checked",
+      "summary": "The size could not be read",
+      "whyLine": "Only a very large index would be a problem, and it could not be measured.",
+      "next": "Nothing needs to be done.",
+      "details": "The size of the Windows Search index folder (ProgramData\\Microsoft\\Search\\Data) was not measured: the folder could not be read."
+    },
     "checkFailed": {
       "title": "Could not check: {check}",
       "summary": "{message}",
       "whyLine": "This part of the PC was not checked, so a problem here could be missed.",
-      "next": "Run PC Scanner as Administrator and scan again.",
-      "details": "Windows did not allow or does not support this check. Error: {message}",
-      "why": "This part of the PC was not checked, so problems here may be missed. Running PC Scanner as Administrator or on a newer Windows version usually helps.",
+      "next": "Scan again; if it happens again, read the error in the details.",
+      "details": "This check could not get a result. Error: {message}",
+      "why": "This part of the PC was not checked, so problems here may go unnoticed.",
       "steps": [
-        "Run Start.bat again and accept the Administrator (UAC) prompt.",
-        "Try the command below yourself to see the full error.",
-        "If it still fails, mention this check as \"not checked\" in the ticket."
+        "Scan again: a timeout or a busy service often passes.",
+        "Run the command below yourself to see the full error text.",
+        "If it does not help, note in the ticket that this part was \"not checked\"."
       ]
     },
     "diskSpaceCritical": {
@@ -643,6 +950,26 @@
       "details": "Drive {drive} ({label}) has {free} GB of {size} GB free ({freePct}%). That is above the warning levels ({cfg.disk.warningFreeGB} GB and {cfg.disk.warningFreePercent}%).",
       "why": "Enough free space lets Windows install updates and keep temporary files without slowing down."
     },
+    "diskSpaceWarningData": {
+      "title": "Drive {drive} is getting full",
+      "summary": "{free} GB free of {size} GB ({freePct}% free)",
+      "whyLine": "This is not the Windows drive, so Windows keeps working - but files saved here may soon not fit.",
+      "next": "When convenient, move or delete files you no longer need on this drive.",
+      "details": "Drive {drive} ({label}) has {free} GB free ({freePct}% of {size} GB). It is not the Windows drive, so only the share of free space counts: less than {cfg.disk.warningFreePercent}% free is a warning, never critical.",
+      "why": "A full data drive does not stop Windows or its updates, but programs that save to it (backups, downloads, recordings) can fail.",
+      "steps": [
+        "Open the drive in File Explorer and sort folders by size to see what takes the space.",
+        "Move old files to another drive or to the cloud, or delete what is no longer needed (ask the owner first)."
+      ]
+    },
+    "diskSpaceOKData": {
+      "title": "Drive {drive} has enough free space",
+      "summary": "{free} GB free of {size} GB ({freePct}% free)",
+      "whyLine": "This is not the Windows drive; only its share of free space is checked.",
+      "next": "Nothing to do.",
+      "details": "Drive {drive} ({label}) has {free} GB of {size} GB free ({freePct}%). It is not the Windows drive, so only the share of free space counts, and it is above the warning level ({cfg.disk.warningFreePercent}%).",
+      "why": "A data drive with free space left keeps backups, downloads and recordings working."
+    },
     "diskHealthOK": {
       "title": "Disk \"{name}\" is healthy",
       "summary": "{media} · {bus} · {size} GB · {drives}",
@@ -670,15 +997,27 @@
       "summary": "{temp} · wear {wear}",
       "whyLine": "A disk that stays cool and has little wear is likely to keep working reliably.",
       "next": "Nothing to do.",
-      "details": "Current temperature {temp} (highest recorded {tempMax}), wear {wear} of the rated life, {hours} hours powered on.",
+      "details": "Current temperature {temp} (highest recorded {tempMax}), wear {wear} of the rated life, powered on for {hours}.",
       "why": "Temperature and wear are within safe limits (up to {cfg.disk.temperatureWarningC} °C and up to {cfg.disk.wearWarningPercent}% wear)."
+    },
+    "diskTempHigh": {
+      "title": "Disk \"{name}\" is warm right now",
+      "summary": "{temp} · wear {wear} · one measurement",
+      "whyLine": "Measured once now: a disk warms up during heavy work or in a hot room and cools down again.",
+      "next": "If it is hot again on later scans, clean the air vents and check the fans.",
+      "details": "Current temperature {temp} (highest recorded {tempMax}) - above {cfg.disk.temperatureWarningC} °C; wear {wear}, powered on for {hours}. One temperature reading during the scan is shown for information.",
+      "why": "A disk that stays hot slows itself down and wears out faster. One warm reading after heavy work is not a fault.",
+      "steps": [
+        "Scan again after the PC has been idle for a while and compare.",
+        "If it stays hot: clean the air vents, use the laptop on a hard flat surface and check that the fans run."
+      ]
     },
     "diskWearWarning": {
       "title": "Disk \"{name}\" is worn out or running hot",
       "summary": "{temp} · wear {wear}",
       "whyLine": "A worn or hot disk slows down and can fail without warning.",
       "next": "Back up important files, then check the airflow or plan a new disk.",
-      "details": "Current temperature {temp} (highest recorded {tempMax}), wear {wear} of the rated life, {hours} hours powered on. Warning level: above {cfg.disk.temperatureWarningC} °C or above {cfg.disk.wearWarningPercent}% wear.",
+      "details": "Current temperature {temp} (highest recorded {tempMax}), wear {wear} of the rated life, powered on for {hours}. Warning level: above {cfg.disk.temperatureWarningC} °C or above {cfg.disk.wearWarningPercent}% wear.",
       "why": "A worn-out SSD can suddenly stop accepting new data or fail completely. A hot disk slows itself down and wears out faster.",
       "steps": [
         "Back up important files.",
@@ -790,7 +1129,7 @@
     "netInternetSlow": {
       "title": "Internet is slow or unstable",
       "summary": "{ms} ms on average · {loss}% loss",
-      "whyLine": "Delays and lost data make calls stutter and websites load slowly.",
+      "whyLine": "Measured once with a few pings: it may be temporary; if it repeats, calls stutter and sites load slowly.",
       "next": "Move closer to the router or try a cable to compare.",
       "details": "Test pings: {t1} answered {r1} of {s1}, {t2} answered {r2} of {s2}. Average {ms} ms, packet loss {loss}%. Warning level: packet loss above {cfg.network.packetLossWarningPercent}% or more than {cfg.network.latencyWarningMs} ms on average.",
       "why": "Lost packets and long delays make video calls stutter and websites load slowly.",
@@ -829,7 +1168,7 @@
       "summary": "{name} could not be looked up",
       "whyLine": "The connection works, but websites cannot be found by name.",
       "next": "Reconnect to the network, then flush the DNS cache.",
-      "details": "Pings to the internet work, but the name {name} could not be turned into an address. DNS servers in use: {dns}. Error: {error}",
+      "details": "Pings to the internet work, but the name {name} could not be turned into an address, a second lookup ({name2}) failed too, and so did Windows' own connectivity test over HTTP. DNS servers in use: {dns}. Error: {error}",
       "why": "This is the classic \"internet works but websites don't open\" problem: the connection is fine, only the name lookup fails.",
       "steps": [
         "Reconnect to the network, then run as Administrator: ipconfig /flushdns.",
@@ -861,7 +1200,7 @@
     "netWifiWeak": {
       "title": "Wi-Fi signal is weak",
       "summary": "\"{ssid}\" · signal {signal}%",
-      "whyLine": "A weak signal is a common reason for slow or dropping internet.",
+      "whyLine": "Measured once now: the signal changes as you move; a weak one often makes the internet slow.",
       "next": "Move closer to the router or use a cable.",
       "details": "Connected to \"{ssid}\" with only {signal}% signal strength. Below {cfg.network.wifiSignalWarningPercent}% the connection gets slow and drops out.",
       "why": "A weak signal is one of the most common reasons for slow or dropping internet on laptops.",
@@ -892,7 +1231,7 @@
       "summary": "Files are not checked when they are opened · tamper protection: {tamper}",
       "whyLine": "Malware from a download, attachment or USB stick can run unnoticed.",
       "next": "Use {tool:defenderRealtime}.",
-      "details": "Microsoft Defender is installed but does not check files as they are opened or downloaded, and no other antivirus is active. Turned off by a company policy: {policy}. Tamper protection: {tamper}.",
+      "details": "Microsoft Defender does not check files as they are opened or downloaded, {others}. Turned off by a company policy: {policy}. Tamper protection: {tamper}.",
       "why": "Without real-time protection, malware from a download, an email attachment or a USB stick can run unnoticed.",
       "steps": [
         "Use {tool:defenderRealtime}, or open Windows Security > Virus & threat protection > Manage settings and switch \"Real-time protection\" on.",
@@ -1139,6 +1478,19 @@
         "If one stops again, look for its errors in Event Viewer > Windows Logs > System, or reinstall the program it belongs to."
       ]
     },
+    "hygVendorUtility": {
+      "title": "Vendor utility stopped: {count}",
+      "summary": "{list}",
+      "whyLine": "Vendor OC/utility (e.g. Gigabyte EasyTune), usually harmless - switch it on only if you use this feature",
+      "next": "No need to start it. Recommended: {tool:vendorServiceManual}.",
+      "details": "These vendor utility services are set to start with Windows but are stopped or do not start: {list}. That is information, not a fault: it does not lower the health score.",
+      "why": "Vendor OC/utility (e.g. Gigabyte EasyTune), usually harmless - switch it on only if you use this feature",
+      "steps": [
+        "{tool:vendorServiceManual}: the service stays installed and is no longer reported.",
+        "If you use the feature and it does not work, reinstall the utility from the vendor's site.",
+        "To keep it as it is, mark the card as \"This is my setting\"."
+      ]
+    },
     "hygServicesOK": {
       "title": "Automatic services are running",
       "summary": "{normal} normally stopped service(s) not counted",
@@ -1328,7 +1680,7 @@
       "summary": "{full} Wh of {design} Wh when new",
       "whyLine": "The laptop may switch off suddenly, and very worn batteries can swell.",
       "next": "Plan a new battery soon and check that the case is not bulging.",
-      "details": "The battery ({name}) only holds {full} Wh of its original {design} Wh ({health}%). Charge cycles: {cycles}. Below {cfg.battery.criticalHealthPercent}% is critical. Source: {source}.",
+      "details": "The battery ({name}) only holds {full} Wh of its original {design} Wh ({health}%). Charge cycles: {cycles}. Below {cfg.battery.criticalHealthPercent}% the battery counts as badly worn. Source: {source}.",
       "why": "The laptop may switch off suddenly and lose unsaved work. Very worn batteries can also swell - check that the case is not bulging.",
       "steps": [
         "Use {tool:batteryReport} for the ticket.",
@@ -1338,13 +1690,14 @@
     },
     "stabBsod": {
       "title": "{count} blue screen(s) in the last {days} days",
-      "summary": "Last: {last} · {code} {name}",
+      "summary": "Last: {last} · {code} {name} · {culpritShort}",
       "whyLine": "Each blue screen loses unsaved work and can damage files.",
       "next": "Use {tool:openReliability} to see what changed before the crashes.",
-      "details": "Windows crashed with a blue screen {count} time(s): {list}. The latest stop code {code} ({name}) usually means: {meaning}. Critical: a blue screen in the last {cfg.stability.bsodRecentDays} days, or {cfg.stability.bsodCriticalCount} or more in {days} days.",
+      "details": "Windows crashed with a blue screen {count} time(s): {list}. The latest stop code {code} ({name}) usually means: {meaning}. {culprit} Critical: a blue screen in the last {cfg.stability.bsodRecentDays} days, or {cfg.stability.bsodCriticalCount} or more in {days} days.",
       "why": "Each blue screen loses unsaved work and can damage files. A repeating stop code usually points to one driver or one piece of hardware.",
       "steps": [
         "Use {tool:openReliability} to see the crashes next to installed updates and drivers.",
+        "If a likely driver is named above, update it from the website of the device or PC vendor (or remove the program that installed it), then watch whether the blue screen repeats.",
         "Update the drivers named in the meaning above from the laptop / PC vendor, and update the BIOS.",
         "If the stop code points to memory (0x1A, 0x50) run Windows Memory Diagnostic (mdsched.exe).",
         "If it points to the disk (0x7B, 0xF4, 0x154) check the Disk cards and back up data.",
@@ -1353,13 +1706,14 @@
     },
     "stabBsodOnce": {
       "title": "One blue screen in the last {days} days",
-      "summary": "Last: {last} · {code} {name}",
+      "summary": "Last: {last} · {code} {name} · {culpritShort}",
       "whyLine": "A single old crash is often a one-off, but a second one is serious.",
       "next": "Use {tool:openReliability}, and watch whether it happens again.",
-      "details": "Windows crashed with a blue screen once: {list}. The stop code {code} ({name}) usually means: {meaning}. It is older than {cfg.stability.bsodRecentDays} days and did not repeat, so it is a warning: it may have been a one-off.",
+      "details": "Windows crashed with a blue screen once: {list}. The stop code {code} ({name}) usually means: {meaning}. {culprit} It is older than {cfg.stability.bsodRecentDays} days and did not repeat, so it is a warning: it may have been a one-off.",
       "why": "A single old crash is often a one-off (for example during a driver update). If it happens again, it becomes critical.",
       "steps": [
         "Use {tool:openReliability} to see the crashes next to installed updates and drivers.",
+        "If a likely driver is named above, update it from the website of the device or PC vendor (or remove the program that installed it), then watch whether the blue screen repeats.",
         "Update the drivers named in the meaning above from the laptop / PC vendor, and update the BIOS.",
         "If the stop code points to memory (0x1A, 0x50) run Windows Memory Diagnostic (mdsched.exe).",
         "If it points to the disk (0x7B, 0xF4, 0x154) check the Disk cards and back up data.",
@@ -1379,7 +1733,7 @@
       "summary": "Last: {last}",
       "whyLine": "Sudden power-offs can damage files and can point to heat or power problems.",
       "next": "Ask what happened at those times, then check power and cooling.",
-      "details": "Windows was switched off without shutting down properly: {list}. Event 41 (Kernel-Power) = restarted without a clean shutdown; 6008 = the previous shutdown was unexpected. Blue screens, power cuts, holding the power button or overheating all cause these. Holding the power button to force the PC off also counts. {cfg.stability.shutdownWarningCount} or more in {days} days is a warning.",
+      "details": "Windows was switched off without shutting down properly: {list}.{bsodNote} Windows writes event 41 (Kernel-Power, restarted without a clean shutdown) and 6008 (the previous shutdown was unexpected) for the same shutdown, so a pair at the same time is counted once. Power cuts, holding the power button or overheating all cause these. Holding the power button to force the PC off also counts. {cfg.stability.shutdownWarningCount} or more in {days} days is a warning.",
       "why": "Sudden power-offs can damage open files and, if repeated, point to overheating, a weak battery / power supply or crashes.",
       "steps": [
         "Ask the user what happened at those times (power cut, frozen screen, held power button?).",
@@ -1392,12 +1746,20 @@
       "summary": "Last: {last}",
       "whyLine": "One or two forced power-offs are common and usually harmless.",
       "next": "Ask what happened at those times; nothing more unless it repeats.",
-      "details": "Windows was switched off without shutting down properly: {list}. Event 41 (Kernel-Power) = restarted without a clean shutdown; 6008 = the previous shutdown was unexpected. Holding the power button to force the PC off also counts. Fewer than {cfg.stability.shutdownWarningCount} in {days} days is for information only: it was probably the user forcing off a frozen PC.",
+      "details": "Windows was switched off without shutting down properly: {list}.{bsodNote} Windows writes event 41 (Kernel-Power, restarted without a clean shutdown) and 6008 (the previous shutdown was unexpected) for the same shutdown, so a pair at the same time is counted once. Holding the power button to force the PC off also counts. Fewer than {cfg.stability.shutdownWarningCount} in {days} days is for information only: it was probably the user forcing off a frozen PC.",
       "why": "One or two forced power-offs are common and usually harmless. Many of them point to power, heat or crash problems.",
       "steps": [
         "Ask the user what happened at those times (power cut, frozen screen, held power button?).",
         "If the PC switches off under load, check for overheating (dust, fans) and the power supply / battery."
       ]
+    },
+    "stabShutdownsBsodOnly": {
+      "title": "No other unexpected shutdowns in the last {days} days",
+      "summary": "Only blue screens - see that card",
+      "whyLine": "Every unexpected shutdown in this period was a blue screen, which has its own card.",
+      "next": "Nothing more to do here; see the blue screen card.",
+      "details": "The unexpected shutdowns in the System event log (events 41 and 6008) in the last {days} days were all blue screens.{bsodNote}",
+      "why": "A blue screen also ends in an unexpected restart. It is shown once, on the blue screen card, so the same crash is not counted twice."
     },
     "stabShutdownsNone": {
       "title": "No unexpected shutdowns in the last {days} days",
@@ -1412,7 +1774,7 @@
       "summary": "{count} file(s), newest {newest}",
       "whyLine": "These files help a technician find the cause of recent blue screens.",
       "next": "Keep the files for the technician.",
-      "details": "{folder} contains {count} crash dump file(s); the newest is from {newest}. Windows writes one at every blue screen. PC Scanner only counts them and does not open them.",
+      "details": "{folder} contains {count} crash dump file(s); the newest is from {newest}. Windows writes one at every blue screen. From the newest ones PC Scanner reads only the stop code and the names of the loaded drivers, to name the likely driver on the blue screen card - nothing else.",
       "why": "Recent dump files confirm recent blue screens. A technician can analyse them (for example with WinDbg) to find the exact driver.",
       "steps": [
         "Keep the files for the technician; they may be needed for the ticket.",
@@ -1427,6 +1789,35 @@
       "details": "{folder} contains {count} crash dump file(s), the newest from {newest} - older than the checked period of {days} days.",
       "why": "There were crashes in the past, but none recently."
     },
+    "stabDumpsOff": {
+      "title": "Memory dumps are turned off",
+      "summary": "The next blue screen will not be saved for diagnosis",
+      "whyLine": "Without a dump, the cause of the next blue screen (which driver or module) is almost impossible to find.",
+      "next": "Turn dumps on with the button: it is safe and changes one Windows setting; it applies after a restart.",
+      "details": "Windows is set not to write a memory dump at a blue screen (CrashDumpEnabled = {value}). Minidump folder: {folder} ({exists}).",
+      "why": "A dump is the record of what was running when Windows stopped: the driver or module that caused the blue screen. Without it only the stop code is left, which rarely names the culprit, so a repeating blue screen can only be guessed at.",
+      "steps": [
+        "Click \"Turn on memory dumps\": it sets the Windows default (automatic memory dump). No files are touched.",
+        "Restart the PC when convenient: Windows applies the setting at the next start.",
+        "Or by hand: System Properties (sysdm.cpl) > Advanced > Startup and Recovery > Settings > Write debugging information: Automatic memory dump."
+      ]
+    },
+    "stabDumpsOn": {
+      "title": "Memory dumps are on",
+      "summary": "{mode}",
+      "whyLine": "At a blue screen Windows saves a dump, so its cause can be found.",
+      "next": "Nothing to do.",
+      "details": "Windows writes a memory dump at a blue screen: {mode} (CrashDumpEnabled = {value}). Minidump folder: {folder} ({exists}).",
+      "why": "A dump records which driver or module caused a blue screen; with it the cause of a repeating blue screen can be found."
+    },
+    "stabDumpsUnknown": {
+      "title": "Memory dump setting not recognised",
+      "summary": "CrashDumpEnabled = {value}",
+      "whyLine": "PC Scanner could not tell whether Windows saves a dump at a blue screen.",
+      "next": "Check it in System Properties > Advanced > Startup and Recovery.",
+      "details": "The value CrashDumpEnabled is missing or unknown ({value}). Minidump folder: {folder} ({exists}).",
+      "why": "Without a dump the cause of a blue screen is hard to find, so it is worth checking that Windows is set to write one."
+    },
     "stabDumpsNone": {
       "title": "No crash dump files",
       "summary": "{folder} is empty",
@@ -1440,7 +1831,20 @@
       "summary": "{class} · code {code}: {meaning}",
       "whyLine": "A device with a driver problem does not work, or works unreliably.",
       "next": "Use {tool:scanHardware}, then update the driver if the problem stays.",
-      "details": "Device Manager reports error code {code} for \"{name}\" ({class}): {meaning}. Device ID: {id}",
+      "details": "Device Manager reports error code {code} for \"{name}\" ({class}): {meaning}. Device ID: {id} {driverOffer}",
+      "why": "A device with a driver problem does not work or works unreliably. Display, disk and network devices are critical because the PC is hardly usable without them.",
+      "steps": [
+        "Use {tool:scanHardware} - Windows re-detects the device and often installs the driver itself.",
+        "If it stays: open Device Manager with {tool:openDeviceManager}, right-click the device > Update driver, or install the driver from the PC / laptop vendor.",
+        "Code 28 / 31 / 39: install the vendor driver. Code 43 / 10: unplug and reconnect (USB), restart, then update the driver. Code 14: restart the PC."
+      ]
+    },
+    "drvProblemMore": {
+      "title": "{name}",
+      "summary": "{class} · code {code}: {meaning} · counted lower (drivers' limit)",
+      "whyLine": "A device with a driver problem does not work, or works unreliably.",
+      "next": "Use {tool:scanHardware}, then update the driver if the problem stays.",
+      "details": "Device Manager reports error code {code} for \"{name}\" ({class}): {meaning}. Device ID: {id} This card is over the drivers' limit ({cfg.drivers.maxCriticalCards} Critical, {cfg.drivers.maxWarningCards} Warning cards), so it is counted one level lower: the device still needs the same fix, but more broken devices do not push the score further down. {driverOffer}",
       "why": "A device with a driver problem does not work or works unreliably. Display, disk and network devices are critical because the PC is hardly usable without them.",
       "steps": [
         "Use {tool:scanHardware} - Windows re-detects the device and often installs the driver itself.",
@@ -1464,6 +1868,52 @@
       "details": "Device Manager reports no device with an error code.",
       "why": "All detected hardware has a working driver."
     },
+    "drvUpdAvailable": {
+      "title": "{label}: {name}",
+      "summary": "Installed: {current} → offered: {offered}",
+      "whyLine": "Windows Update itself offers a newer driver for this device. Information only: nothing is broken, no health points lost.",
+      "next": "Nothing urgent: where to get it, if you want it, is in the steps below.",
+      "details": "The official Windows Update offers this driver update: {title} ({maker}). Installed now: {current}. Offered: {offered}. Nothing was downloaded or installed. {vendor}",
+      "why": "Windows Update itself offers a newer driver for this device. Information only: nothing is broken, no health points lost.",
+      "steps": [
+        "{next}",
+        "If the device works well, there is no hurry: this is information, not a fault.",
+        "{vendor}"
+      ]
+    },
+    "drvUpdMore": {
+      "title": "More driver updates available: {count}",
+      "summary": "{list}",
+      "whyLine": "Windows Update offers these driver updates as well. Information only: the health score is not lowered.",
+      "next": "Nothing urgent: where to get them, if you want them, is in the steps below.",
+      "details": "The official Windows Update offers {count} more driver update(s): {list}. Nothing was downloaded or installed. {vendor}",
+      "why": "Windows Update offers these driver updates as well. Information only: the health score is not lowered.",
+      "steps": [
+        "{next}",
+        "{vendor}"
+      ]
+    },
+    "drvUpdNone": {
+      "title": "No driver updates offered",
+      "summary": "Windows Update offers no driver update for this PC",
+      "whyLine": "Only the official Windows Update was asked; no driver is judged by PC Scanner itself.",
+      "next": "Nothing to do.",
+      "details": "Windows Update (the source this PC is set to use: Microsoft, or your organisation's server) offers no driver update. {vendor}",
+      "why": "Only the official Windows Update was asked; no driver is judged by PC Scanner itself."
+    },
+    "drvUpdNotChecked": {
+      "title": "Driver updates: not checked",
+      "summary": "{message}",
+      "whyLine": "Windows Update could not be asked (offline, service off or an error): not checked. That is not a problem of this PC.",
+      "next": "Scan again when the PC is online and Windows Update is running.",
+      "details": "Windows Update could not be asked: {message}. Nothing is assumed: no driver is called old or missing. {vendor}",
+      "why": "Windows Update could not be asked (offline, service off or an error): not checked. That is not a problem of this PC.",
+      "steps": [
+        "Connect to the internet and scan again.",
+        "If it stays like this, check that the Windows Update service (wuauserv) is not disabled.",
+        "Until then the card stays \"Not checked\": that is no fault of the PC."
+      ]
+    },
     "encOn": {
       "title": "Drive {drive} is encrypted (BitLocker)",
       "summary": "Protection is on",
@@ -1481,11 +1931,19 @@
       "why": "If the PC is lost or stolen, nobody can read the files without signing in or the recovery key. Make sure the recovery key is saved in the Microsoft account."
     },
     "encSuspended": {
-      "title": "Encryption on {drive} is SUSPENDED",
-      "summary": "Drive is encrypted, but protection is off",
-      "whyLine": "While suspended, anyone who takes the PC can read all its data.",
+      "title": "BitLocker on {drive} is temporarily suspended",
+      "summary": "Resumes automatically after a restart",
+      "whyLine": "Windows or a BIOS update suspends protection for a restart; it comes back by itself.",
+      "next": "Nothing to do now: restart when the update asks. Scan again later.",
+      "details": "Drive {drive} is encrypted; protection is suspended for now - routinely done by Windows and BIOS / firmware updates for the next restart(s). After that restart Windows resumes protection by itself. Edition: {edition}.",
+      "why": "Shown for information. While suspended, the encryption key is kept in the clear, so let the pending restart happen soon. If a later scan still shows it suspended, resume protection in Control Panel > BitLocker Drive Encryption. PC Scanner never shows or copies the recovery key."
+    },
+    "encSuspendedHeld": {
+      "title": "BitLocker on {drive} is suspended until resumed",
+      "summary": "Will not resume by itself",
+      "whyLine": "Protection was suspended with no restart limit, so the drive stays readable to anyone who takes the PC.",
       "next": "Finish pending firmware updates, restart, then resume protection.",
-      "details": "Drive {drive} is encrypted, but protection is suspended - usually after a BIOS or firmware update - and was never resumed. Until then the encryption key is stored openly on the disk. Edition: {edition}.",
+      "details": "Drive {drive} is encrypted, but protection is suspended with no restart limit: Windows will not resume it by itself. Until someone resumes it, the encryption key is stored openly on the disk. Edition: {edition}.",
       "why": "While suspended, anyone who takes the PC can read all data without the recovery key. Many companies treat this as an unencrypted device.",
       "steps": [
         "Make sure pending BIOS / firmware updates are finished and the PC has restarted.",
@@ -1496,10 +1954,10 @@
     },
     "encInProgress": {
       "title": "Drive {drive} is being encrypted",
-      "summary": "{percent}% done",
+      "summary": "Progress: {done}",
       "whyLine": "When it finishes, the data is protected if the PC is lost or stolen.",
       "next": "Nothing to do; keep the PC on until it finishes.",
-      "details": "Windows is encrypting drive {drive} right now ({percent}% done). The PC can be used meanwhile.",
+      "details": "Windows is encrypting drive {drive} right now (progress: {done}). The PC can be used meanwhile.",
       "why": "When it finishes, the data is protected if the PC is lost or stolen."
     },
     "encDecrypting": {
@@ -1682,20 +2140,54 @@
       "why": "A damaged component store makes Windows updates fail and stops SFC from fixing broken system files.",
       "steps": [
         "Use {tool:repairSystem} (20-45 minutes, needs internet).",
-        "Restart the PC afterwards and run a Full scan again."
+        "Restart the PC afterwards and scan again."
       ]
+    },
+    "sysDeadEnd": {
+      "title": "Component store dead end ({code})",
+      "summary": "Standard online repair cannot help: the repair source is blocked",
+      "whyLine": "The standard online repair cannot help here: its source is blocked. An offline source (Windows ISO) is needed.",
+      "next": "Nothing is started by itself. The button below repairs from a Windows ISO you choose (same version and edition).",
+      "details": "The component store is {store}, and Windows reports {code} (no repair source) within {days} days. Windows Update: {updates}. DISM log: {dismCount} line(s) with this code, the last on {dismLast}. This is the same fault as the \"component store\" card above, not a new one: it costs no points of its own.",
+      "why": "The standard online repair cannot help here: its source is blocked. An offline source (Windows ISO) is needed.",
+      "steps": [
+        "Do not run the online repair again and again: with this code it cannot get the files it needs.",
+        "{tool:repairFromIso}: you mount a Windows ISO of the same version, edition and language and choose its install.wim / install.esd; a restore point is made first.",
+        "Until then the updates that need the component store keep failing; nothing else is changed by PC Scanner."
+      ]
+    },
+    "sysModifiedBuild": {
+      "title": "Looks like a modified Windows build",
+      "summary": "Signs of a modified / stripped-down build (e.g. Tiny10)",
+      "whyLine": "Looks like a modified Windows build; repairing system files here may do harm - not started automatically.",
+      "next": "Nothing is started. Repair system files only if you know what this build removed.",
+      "details": "Names of such a build: {markers}. Core Windows components removed: {services}. Edition: {edition}. Information only: no health points.",
+      "why": "Looks like a modified Windows build; repairing system files here may do harm - not started automatically.",
+      "steps": [
+        "Builds like Tiny10 remove Windows components on purpose; a repair may try to put them back, or fail half-way.",
+        "If you need a clean Windows, a fresh install from the official media is the safe way.",
+        "Information only: it costs no health points."
+      ]
+    },
+    "sysBuildUnsure": {
+      "title": "Modified Windows build: not checked",
+      "summary": "A sign was found, but not enough to say",
+      "whyLine": "One sign of a modified build was found, but not enough to be sure, so nothing is claimed.",
+      "next": "Nothing to do. Nothing is started.",
+      "details": "Names of such a build: {markers}. Core Windows components removed: {services}. Edition: {edition}. One sign alone is not proof.",
+      "why": "One sign of a modified build was found, but not enough to be sure, so nothing is claimed."
     },
     "sysBroken": {
       "title": "Windows component store cannot be repaired",
       "summary": "Component store: {state}",
       "whyLine": "Updates and system repairs will keep failing on this PC.",
-      "next": "Back up important data and plan a repair install of Windows.",
+      "next": "First try {tool:repairSystem}. If that does not help, IT can do a repair install that keeps files and programs.",
       "details": "Windows reports damage in its component store that it cannot repair by itself.",
-      "why": "Updates and system repairs will keep failing. Often only an in-place upgrade (repair install) or a reinstall helps.",
+      "why": "Updates and system repairs will keep failing. If the repair button does not help, the usual cure is an in-place upgrade (repair install): Windows is put back over itself and your files, programs and settings stay. A clean reinstall is rarely needed.",
       "steps": [
-        "Back up important data.",
-        "Try {tool:repairSystem} once (needs internet).",
-        "If the store stays damaged: ask the IT administrator about an in-place upgrade / repair install of Windows."
+        "Back up important data (documents, desktop, e-mail archives) - just in case.",
+        "Use {tool:repairSystem} once: it takes 20-45 minutes and needs internet. Restart the PC afterwards and scan again.",
+        "Only if this card is still here: ask the IT administrator for an in-place upgrade (repair install). It keeps files, programs and settings."
       ]
     },
     "prnSpoolerOK": {
@@ -1727,14 +2219,15 @@
       ]
     },
     "prnSpoolerDisabled": {
-      "title": "Print Spooler is disabled - printing does not work",
+      "title": "Print Spooler is disabled - printing is not available",
       "summary": "State: {status} · start: {start} · printers: {count}",
-      "whyLine": "Nothing can be printed, and this may be a company security setting.",
-      "next": "Ask IT whether it was disabled on purpose.",
-      "details": "The Print Spooler service is disabled although {count} printer(s) are installed. Nothing can be printed.",
-      "why": "A disabled spooler is usually a company security setting (PrintNightmare) or a manual change; PC Scanner does not change it.",
+      "whyLine": "Often switched off on purpose for security (PrintNightmare). If you do not print, all is well.",
+      "next": "Nothing to do if you do not print. To print, ask IT whether it was disabled on purpose.",
+      "details": "The Print Spooler service is disabled (startup type Disabled), so nothing can be printed, also not \"Print to PDF\". Printers installed: {count}. This is often done on purpose to protect against PrintNightmare, or simply because nobody prints - then it is not a problem and you can mark it as your setting.",
+      "why": "A disabled spooler is a choice, not a fault: it is a common security setting (PrintNightmare). PC Scanner does not change it.",
       "steps": [
-        "Ask the IT administrator whether the spooler was disabled on purpose.",
+        "If you do not print: nothing to do - mark it as your setting.",
+        "To print: ask the IT administrator whether the spooler was disabled on purpose.",
         "If not: Services (services.msc) > Print Spooler > Startup type Automatic > Start."
       ]
     },
@@ -1765,7 +2258,22 @@
       "details": "Installed printers and their state: {list}. Built-in software printers (not counted): {builtIn}.",
       "why": "The default printer is ready to print."
     },
-    "prnDefaultProblem": {
+    "prnDefaultAway": {
+      "title": "Default printer \"{name}\" is not reachable (away from the office)",
+      "summary": "{count} printer(s): {list}",
+      "whyLine": "It is a network printer in the office and this PC is not on the company network right now.",
+      "next": "Nothing to do; it prints again in the office. To print here, pick another printer.",
+      "details": "Documents go to the default printer \"{name}\", a network printer that Windows reports as {state}. This domain PC is not on a network Windows recognises as its domain network, so the office printer is out of reach. All printers: {list}.",
+      "why": "Shown for information: a network printer is only reachable on its own network."
+    },
+    "prnDefaultOffline": {
+      "title": "Default printer \"{name}\" is offline",
+      "summary": "{count} printer(s): {list}",
+      "whyLine": "It is switched off or not connected right now; its driver is installed. Not a fault.",
+      "next": "Nothing to do. To print, switch it on and connect it - or pick another printer.",
+      "details": "Documents go to the default printer \"{name}\", which Windows reports as {state}: switched off, unplugged or out of reach right now. Its driver is installed (Windows lists it), so it prints again once it is on. All printers: {list}.",
+      "why": "Shown for information, no points: a printer that is off is not a problem of this PC. Real printer faults stay warnings: an error state (paper jam, no toner ...), a stopped Print Spooler, or a document stuck in the queue."
+    },    "prnDefaultProblem": {
       "title": "Default printer \"{name}\" is {state}",
       "summary": "{count} printer(s): {list}",
       "whyLine": "Jobs pile up in the queue and nothing comes out.",
@@ -1777,6 +2285,14 @@
         "Network printer: check that it is on the same network and its IP address has not changed.",
         "If jobs are stuck in the queue, the print queue card offers to clear it."
       ]
+    },
+    "prnJobsAway": {
+      "title": "{count} print job(s) waiting for the office printer",
+      "summary": "Printer(s): {printers} · oldest since {oldest}",
+      "whyLine": "They wait for an office network printer and print when the PC is back on the company network.",
+      "next": "Nothing to do: they print when the PC is back on the company network.",
+      "details": "{count} of {total} print job(s) wait longer than {cfg.printers.stuckJobMinutes} minutes (oldest since {oldest}) for network printer(s) {printers}. This domain PC is not on a network Windows recognises as its domain network, so those printers are out of reach right now.",
+      "why": "Shown for information: the jobs are not stuck because of this PC; the printer is just not reachable from here."
     },
     "prnJobsStuck": {
       "title": "{count} stuck print job(s)",
@@ -1797,6 +2313,39 @@
       "next": "Nothing to do.",
       "details": "No print job has an error status or has been waiting longer than {cfg.printers.stuckJobMinutes} minutes.",
       "why": "The print queue is not blocked."
+    },
+    "netOfflineByChoice": {
+      "title": "Offline on purpose",
+      "summary": "{reason}",
+      "whyLine": "The PC was taken offline by choice, so this is a state, not a fault.",
+      "next": "Nothing to do. To go online again, turn Airplane mode off or turn the adapter back on.",
+      "details": "No network adapter is connected: {reason}. This is a choice, not a fault, so it costs no points. Router, internet and DNS tests were skipped.",
+      "why": "Without a connection the PC cannot reach the internet, but that is what was chosen.",
+      "steps": [
+        "To go online: click the network icon in the taskbar and turn Airplane mode off.",
+        "If an adapter was turned off: Settings > Network & internet > Advanced network settings > Enable."
+      ]
+    },
+    "netInternetHostBlocked": {
+      "title": "Internet works",
+      "summary": "{ms} ms on average · {loss}% loss · {blocked} does not answer ping",
+      "whyLine": "A stable connection keeps calls, e-mail and cloud services working.",
+      "next": "Nothing to do.",
+      "details": "Test pings: {t1} answered {r1} of {s1}, {t2} answered {r2} of {s2}. {blocked} did not answer a single ping while {answered} did, so that address (or the network on the way) blocks ping - this is not packet loss. Measured on {answered}: average {ms} ms, packet loss {loss}%.",
+      "why": "The connection to the internet is fast and stable; one test address simply ignores ping."
+    },
+    "netDnsUnconfirmed": {
+      "title": "One DNS lookup failed (not confirmed)",
+      "summary": "{name} could not be looked up",
+      "whyLine": "One failed lookup can be a moment of bad luck; a second test did not confirm a broken DNS.",
+      "next": "If websites open normally, nothing to do. Otherwise scan again.",
+      "details": "The name {name} could not be turned into an address (error: {error}), but this was not confirmed: either the second lookup ({name2}) was not made, or Windows' own connectivity test over HTTP worked - and that needs a working name lookup too. DNS servers in use: {dns}.",
+      "why": "Only worth looking into if websites do not open or the result comes back on the next scan.",
+      "steps": [
+        "Open a website in the browser: if it loads, DNS works.",
+        "Scan again in a few minutes.",
+        "If it comes back: run as Administrator: ipconfig /flushdns."
+      ]
     },
     "netInternetPingBlocked": {
       "title": "Internet works (ping is blocked)",
@@ -1820,10 +2369,10 @@
     },
     "encPaused": {
       "title": "Encryption of drive {drive} is paused",
-      "summary": "Encryption or decryption stopped at {percent}%",
+      "summary": "Encryption or decryption stopped (progress: {done})",
       "whyLine": "A half-encrypted drive is only partly protected.",
       "next": "Resume it in BitLocker Drive Encryption or Device encryption settings.",
-      "details": "Windows started to encrypt or decrypt drive {drive} but paused at {percent}%.",
+      "details": "Windows started to encrypt or decrypt drive {drive} but paused (progress: {done}).",
       "why": "A half-encrypted drive is only partly protected.",
       "steps": [
         "Open Control Panel > BitLocker Drive Encryption (or Settings > Device encryption) and resume it, or ask the IT administrator."
@@ -1864,6 +2413,17 @@
         "Save your work and use {tool:restartPc} (60 s countdown, can be cancelled), or Start > Power > Restart."
       ]
     },
+    "perfUptimeFastStartup": {
+      "title": "PC switched on recently, Windows not fully restarted for {days} days",
+      "summary": "Switched on {poweredOn} (Fast Startup) · full start {boot}",
+      "whyLine": "Fast Startup keeps Windows running across a shut down, so the counter does not reset: the PC was not left on.",
+      "next": "Once in a while use Restart, not Shut down: only a restart fully restarts Windows and finishes updates.",
+      "details": "Windows was last fully started on {boot}, {days} days ago, but the PC was switched on again on {poweredOn} with Fast Startup. With Fast Startup on, \"Shut down\" saves Windows like hibernation, so the time since the last start keeps counting. {fast}",
+      "why": "Shown for information: the PC is switched off and on, only Windows itself has not fully restarted. A real restart (Start > Power > Restart) frees memory and finishes waiting updates.",
+      "steps": [
+        "Use Start > Power > Restart (not Shut down) once in a while, for example after updates."
+      ]
+    },
     "perfRamOK": {
       "title": "Enough free memory",
       "summary": "{pct}% of {total} GB in use",
@@ -1877,7 +2437,7 @@
       "summary": "{used} GB of {total} GB in use",
       "whyLine": "When memory is almost full, everything gets slower.",
       "next": "Close programs and browser tabs you do not need.",
-      "details": "{used} GB of {total} GB memory is in use ({pct}%) - more than {cfg.performance.ramWarningPercent}%. Committed memory: {commit} GB of {limit} GB. Most memory: {top}.",
+      "details": "{used} GB of {total} GB memory is in use ({pct}%) - more than {cfg.performance.ramWarningPercent}%. Committed memory: {commit} GB of {limit} GB. Most memory: {top}. Windows also reported running low on memory {lowMemory} time(s) in the last {cfg.performance.lowMemoryEventDays} days.",
       "why": "When memory is almost full Windows moves data to the disk and everything gets slower.",
       "steps": [
         "Close programs and browser tabs you do not need (the list above shows the biggest).",
@@ -1885,12 +2445,24 @@
         "If this happens every day: more RAM may be needed."
       ]
     },
+    "perfRamBusyNow": {
+      "title": "Memory use is high right now ({pct}%)",
+      "summary": "{used} GB of {total} GB in use · one measurement",
+      "whyLine": "Measured once during the scan: it may be temporary (a big program or many tabs open right now).",
+      "next": "Nothing to do if the PC feels fine; if it is slow, close programs you do not need.",
+      "details": "{used} GB of {total} GB memory is in use ({pct}%) at the moment of the scan - more than {cfg.performance.ramWarningPercent}%. Committed memory: {commit} GB of {limit} GB. Most memory: {top}. Windows' own \"low on memory\" reports in the last {cfg.performance.lowMemoryEventDays} days: {lowMemory}. One measurement is shown for information; it becomes a warning when Windows itself reports running low on memory.",
+      "why": "Memory use goes up and down all day. One high reading during a scan is not a lasting problem; Windows' own low-memory reports are.",
+      "steps": [
+        "If the PC is slow now: close programs and browser tabs you do not need (the list above shows the biggest).",
+        "Scan again later and compare."
+      ]
+    },
     "perfRamCritical": {
       "title": "Memory is full ({pct}%)",
       "summary": "{used} GB of {total} GB in use",
       "whyLine": "Programs can freeze or close when no memory is left.",
       "next": "Save your work and close the biggest programs in the list.",
-      "details": "{used} GB of {total} GB memory is in use ({pct}%) - more than {cfg.performance.ramCriticalPercent}%. Committed memory: {commit} GB of {limit} GB. Most memory: {top}.",
+      "details": "{used} GB of {total} GB memory is in use ({pct}%) - more than {cfg.performance.ramCriticalPercent}%. Committed memory: {commit} GB of {limit} GB. Most memory: {top}. Windows also reported running low on memory {lowMemory} time(s) in the last {cfg.performance.lowMemoryEventDays} days.",
       "why": "Programs can freeze or close when no memory is left.",
       "steps": [
         "Close the programs at the top of the list above.",
@@ -1909,7 +2481,7 @@
     "perfCpuHigh": {
       "title": "The processor is very busy ({avg}%)",
       "summary": "Most CPU: {top}",
-      "whyLine": "A constantly busy processor slows everything and drains the battery.",
+      "whyLine": "Measured for a few seconds during the scan: it may be temporary (an update or a virus scan running now).",
       "next": "Check the programs in the list and close those you do not need.",
       "details": "Average processor use while measuring: {avg}% - more than {cfg.performance.cpuWarningPercent}%. Most CPU: {top}.",
       "why": "A constantly busy processor makes everything slow, makes the fan loud and drains the battery.",
@@ -2029,10 +2601,10 @@
     },
     "audPlaybackOK": {
       "title": "Sound output: {name}",
-      "summary": "Volume {volume}% · active: {list}",
+      "summary": "Volume {volume} · active: {list}",
       "whyLine": "Sound goes to the expected device.",
       "next": "Nothing to do.",
-      "details": "Default playback device: {name}, volume {volume}%, not muted. Active playback devices: {list}.",
+      "details": "Default playback device: {name}, volume {volume}, not muted. Active playback devices: {list}.",
       "why": "Sound goes to the expected device."
     },
     "audNoPlayback": {
@@ -2050,10 +2622,10 @@
     },
     "audSpeakerMuted": {
       "title": "Sound is {state}",
-      "summary": "{name} · volume {volume}%",
+      "summary": "{name} · volume {volume}",
       "whyLine": "A muted speaker is the most common cause of \"no sound\".",
       "next": "Click the speaker icon in the taskbar and raise the volume.",
-      "details": "The default playback device \"{name}\" is {state} (volume {volume}%).",
+      "details": "The default playback device \"{name}\" is {state} (volume {volume}).",
       "why": "A muted speaker is the most common \"no sound\" cause.",
       "steps": [
         "Click the speaker icon in the taskbar and raise the volume / unmute.",
@@ -2265,7 +2837,7 @@
       "summary": "{kind} · cache {size}",
       "whyLine": "A cache this large makes Teams slow, or stops it signing in.",
       "next": "Use {tool:clearTeamsCache}.",
-      "details": "The Teams cache folders take {size}, more than {limit} GB. Installed: {kind} (version {version}).",
+      "details": "The Teams cache folders take {size}, more than {limit} GB. Installed: {installed}.",
       "why": "A cache this large is usually old or damaged: Teams starts slowly, shows old content or fails to sign in. Clearing it is Microsoft's first step for Teams problems.",
       "steps": [
         "Use {tool:clearTeamsCache}: it asks before closing Teams and deletes only the Teams cache folders.",
@@ -2344,15 +2916,16 @@
       ]
     },
     "odNotRunning": {
-      "title": "OneDrive is signed in but not running",
+      "title": "OneDrive is switched off on this PC",
       "summary": "{accounts} · not running",
-      "whyLine": "Files look normal but are no longer backed up while OneDrive is not running.",
-      "next": "Use {tool:restartOneDrive}.",
-      "details": "{who} is signed in to OneDrive ({accounts}), but OneDrive is not running: nothing is synced, and changes on this PC are not backed up.",
-      "why": "OneDrive stops after a crash, when someone quits it, or when it is removed from startup. The files then look normal, but they are not uploaded.",
+      "whyLine": "While it is off, changes are not backed up to OneDrive.",
+      "next": "Nothing to do if it is off on purpose; if not, use {tool:restartOneDrive}.",
+      "details": "{who} is signed in to OneDrive ({accounts}), but OneDrive is not running: nothing is synced, and changes on this PC are not backed up to it. That includes Desktop and Documents if they are in OneDrive.",
+      "why": "For information: switching OneDrive off is your choice, so it does not lower the health score. The scan cannot tell a switch-off from a crash: if you did not switch it off, start it again.",
       "steps": [
-        "Use {tool:restartOneDrive}: it starts OneDrive as the user at the screen.",
-        "Check that OneDrive starts with Windows: OneDrive icon > Settings > \"Start OneDrive automatically when I sign in to Windows\"."
+        "If it is off on purpose, nothing needs fixing: you can mark it as \"This is my setting\".",
+        "If not, use {tool:restartOneDrive}: it starts OneDrive as the user at the screen.",
+        "To keep it on: OneDrive icon > Settings > \"Start OneDrive automatically when I sign in to Windows\"."
       ]
     },
     "odPersonalOnly": {
@@ -2471,6 +3044,14 @@
         "On a work PC ask IT first: a company policy may have switched it off.",
         "services.msc > Windows Search > Startup type: Automatic (Delayed Start) > Apply > Start."
       ]
+    },
+    "srchServiceStarting": {
+      "title": "Windows Search is still starting",
+      "summary": "Windows started {minutes} min ago · {start}",
+      "whyLine": "Windows Search starts a few minutes after Windows; until then Start and Outlook search find less.",
+      "next": "Nothing to do. If it is still stopped later, scan again.",
+      "details": "The Windows Search service is not running yet ({state}, start: {start}), but Windows started only {minutes} minutes ago: the service starts with a delay. Shown for information; it is a warning when it stays stopped later than {cfg.search.startGraceMinutes} minutes after the start.",
+      "why": "Windows starts Windows Search a little after sign-in so the PC is ready sooner."
     },
     "srchServiceStopped": {
       "title": "Windows Search is not running",
@@ -2602,7 +3183,7 @@
       "summary": "Cache {size} (Warning above {limit} GB)",
       "whyLine": "A cache this large can make pages show old content or errors.",
       "next": "Close the browser, then use {tool:clearBrowserCache}.",
-      "details": "The cache folders of {browser} (Cache, Code Cache and GPUCache of every profile) of {who} take {size}, more than {limit} GB. {running}",
+      "details": "The cache folders of {browser} (Cache, Code Cache and GPUCache of every profile) of {who} take {size}, more than {limit} GB. {running} Every browser: {all}.",
       "why": "A cache this large is usually old or damaged: pages show old content, and SharePoint or web apps show errors after an update.",
       "steps": [
         "Close {browser}, then use {tool:clearBrowserCache}. Only the cache is deleted: cookies, passwords, history and bookmarks stay.",
@@ -2614,10 +3195,18 @@
       "summary": "Cache {size}",
       "whyLine": "A normal cache size does not get in the way of websites.",
       "next": "Nothing to do.",
-      "details": "The cache folders of {browser} (Cache, Code Cache and GPUCache of every profile) of {who} take {size} (Warning above {limit} GB). {running}",
+      "details": "The cache folders of {browser} (Cache, Code Cache and GPUCache of every profile) of {who} take {size} (Warning above {limit} GB). {running} Every browser: {all}.",
       "steps": [
         "If a website shows old content or an error, close {browser} and use {tool:clearBrowserCache}."
       ]
+    },
+    "secFirewallOnNoDomain": {
+      "title": "Windows Firewall is on",
+      "summary": "On: {on}",
+      "whyLine": "The firewall blocks connections from the network that nobody asked for.",
+      "next": "Nothing to do.",
+      "details": "Windows Firewall is on for the networks this PC uses: {on}. The Domain profile is off, but this PC is not in a domain, so that profile is never used.",
+      "why": "The firewall blocks connections from other devices on the network that nobody asked for. The Domain profile only applies on a network of the company domain this PC would belong to."
     },
     "secFirewallOn": {
       "title": "Windows Firewall is on",
@@ -2651,12 +3240,25 @@
         "It is changed in the policy: Computer Configuration > Windows Settings > Security Settings > Windows Defender Firewall."
       ]
     },
+    "secFirewallStopped": {
+      "title": "Windows Firewall is not running",
+      "summary": "Its service is stopped or missing",
+      "whyLine": "Any device on the same network can reach file sharing and other services.",
+      "next": "Restart the PC; if the service is still stopped, ask IT.",
+      "details": "The Windows Defender Firewall service (mpssvc) is stopped or missing, so no network profile is protected, Public included. {others} PC Scanner cannot switch the profiles on while the service is stopped.",
+      "why": "Without a firewall, file sharing, Remote Desktop and other services can be reached by any device on the same network - in a café or hotel too.",
+      "steps": [
+        "Restart the PC: Windows starts this service by itself.",
+        "If it is still stopped, ask IT, or check it in services.msc: \"Windows Defender Firewall\", startup type Automatic.",
+        "Until then stay off public Wi-Fi."
+      ]
+    },
     "secFirewallOff": {
       "title": "Windows Firewall is off",
       "summary": "Off: {off}",
       "whyLine": "Any device on the same network can reach file sharing and other services.",
       "next": "Use {tool:enableFirewall} after reading what could stop working.",
-      "details": "Windows Firewall is off for: {off} (on: {on}). No other firewall is registered in Windows Security.",
+      "details": "Windows Firewall is off for: {off} (on: {on}). {others}",
       "why": "Without a firewall, file sharing, Remote Desktop and other services can be reached by any device on the same network - in a café or hotel too.",
       "steps": [
         "Use {tool:enableFirewall} (it needs your decision: read what could stop working).",
@@ -2701,6 +3303,14 @@
       "next": "Nothing to do.",
       "details": "The SMB 1.0 client and server (the file-sharing protocol from the 1990s) are off or not installed.",
       "why": "SMBv1 was used by WannaCry and NotPetya; Windows no longer needs it."
+    },
+    "secSmb1Disabled": {
+      "title": "SMBv1 is installed but switched off",
+      "summary": "Old file-sharing protocol present, not in use",
+      "whyLine": "Installed but switched off, this old protocol does not accept or open connections.",
+      "next": "Nothing to do. It can be removed in Windows Features if nobody needs it.",
+      "details": "A part of SMB 1.0 (the file-sharing protocol from the 1990s) is installed, but neither its client nor a working server is on: the server is set to refuse SMBv1, and the client is off. Nothing listens or connects with SMBv1, so this is safe.",
+      "why": "SMBv1 is only dangerous when it is on. Removing it completely (Windows Features > SMB 1.0/CIFS File Sharing Support) keeps it from being switched on again by accident."
     },
     "secSmb1Client": {
       "title": "SMBv1 client is on",
@@ -2789,6 +3399,18 @@
         "Then change that account's password, because it may already have been copied."
       ]
     },
+    "secAutoLogonHello": {
+      "title": "Sign-in with Windows Hello (PIN / biometrics)",
+      "summary": "Windows Hello at start-up · AutoAdminLogon = 1 also set",
+      "whyLine": "Windows Hello is a secure sign-in; the auto sign-in setting alone does not sign anyone in.",
+      "next": "If Windows asks for your PIN, face or fingerprint at start-up, nothing to do.",
+      "details": "This account signs in with Windows Hello (PIN / biometrics). The automatic sign-in setting is also on (AutoAdminLogon = 1), but no auto sign-in password is stored in the registry. A password kept elsewhere by Windows (netplwiz) cannot be seen without reading it, so this is shown for information.",
+      "why": "Windows Hello is a secure sign-in. Only when the PC opens the desktop without asking for anything is it a real automatic sign-in.",
+      "steps": [
+        "Restart the PC: if Windows asks for your PIN, face or fingerprint, there is no automatic sign-in.",
+        "If it opens the desktop without asking, automatic sign-in is really on: run netplwiz and tick \"Users must enter a user name and password\", or ask IT."
+      ]
+    },
     "secAutoLogonLeftover": {
       "title": "An old auto sign-in password is still stored",
       "summary": "Password left in the registry",
@@ -2813,12 +3435,13 @@
       "title": "Built-in account enabled: {which}",
       "summary": "Enabled: {which}",
       "whyLine": "This well-known account is the first one attackers try.",
-      "next": "Use the button below if it is offered; otherwise read the details.",
+      "next": "Make sure you know another administrator's password, then use the disable button below.",
       "details": "Enabled: {which}. Windows ships with both disabled. {blocked}",
       "why": "The built-in Administrator has a well-known name and is never locked out after wrong passwords, so it is the first target for password guessing. Guest lets anyone sign in without a password.",
       "steps": [
-        "If PC Scanner offers a button below, use it. If it does not, the reason is in the details above.",
-        "Before disabling the built-in Administrator, make sure you know the password of another administrator account."
+        "Make sure you know the password of another administrator account on this PC (for the built-in Administrator).",
+        "Use {tool:disableBuiltinAdmin} or {tool:disableGuest} - whichever is offered below.",
+        "No button for it? The details above say why - usually it is the only administrator. Then first create another administrator account (Settings > Accounts > Other users), sign in with it once, and scan again."
       ]
     },
     "secAdminStandard": {
@@ -2860,7 +3483,7 @@
     "secAutoRunOn": {
       "title": "AutoPlay is on for USB sticks and CDs",
       "summary": "Not switched off",
-      "whyLine": "An infected USB stick can offer or start a program when plugged in.",
+      "whyLine": "On by default on almost every PC; Cyber Essentials asks to switch it off so a USB stick cannot start a program.",
       "next": "Use {tool:disableAutoRun}.",
       "details": "AutoPlay is not switched off for removable drives and CD / DVD (no \"Turn off AutoPlay\" policy, and Settings > Bluetooth & devices > AutoPlay is on).",
       "why": "Cyber Essentials asks for auto-run to be disabled, so an infected USB stick cannot offer or start a program when it is plugged in.",
@@ -2950,6 +3573,41 @@
       "steps": [
         "Install a supported feature update: Settings > Windows Update (or the Windows 11 Installation Assistant).",
         "Windows 10 PCs that cannot run Windows 11 need ESU or a replacement."
+      ]
+    },
+    "supWin10Ended": {
+      "title": "{name} {version} no longer gets free security updates",
+      "summary": "Since {end} · plan the upgrade",
+      "whyLine": "The PC still works, but new security holes are no longer fixed: time to plan the upgrade.",
+      "next": "Plan the move to Windows 11, or enrol in Extended Security Updates (ESU).",
+      "details": "{release}, build {build} ({family}): free security updates stopped on {end}, {days} days ago. No active Extended Security Updates (ESU) licence was found on this PC. This is not a fault - the PC works as before - but each month it gets easier to attack. If you stay on Windows 10 on purpose, you can mark this as your setting.",
+      "why": "Without security updates, new holes stay open. Windows 11 (free on PCs that meet its requirements) or ESU keep the PC protected. Cyber Essentials fails with unsupported Windows.",
+      "steps": [
+        "Check whether this PC can run Windows 11: Settings > Windows Update, or the PC Health Check app.",
+        "If it can: upgrade through Windows Update (free).",
+        "If it cannot, or not yet: enrol in Extended Security Updates (Settings > Windows Update), or plan a replacement.",
+        "Staying on Windows 10 on purpose: mark this card as your setting."
+      ]
+    },
+    "supWin10Esu": {
+      "title": "{name} {version} gets Extended Security Updates (ESU)",
+      "summary": "Free support ended {end} · ESU active",
+      "whyLine": "The ESU licence keeps security updates coming after the end of support.",
+      "next": "Nothing to do now. Plan the upgrade before ESU ends.",
+      "details": "{release}, build {build} ({family}): free security updates stopped on {end}, but an active Extended Security Updates (ESU) licence was found, so this PC still gets security updates.",
+      "why": "ESU is a paid or enrolled extension for a limited time. Plan the move to Windows 11 before it ends."
+    },
+    "supWindowsLegacy": {
+      "title": "{name} has had no security updates for years",
+      "summary": "Build {build} · Windows 7 / 8 or older",
+      "whyLine": "This Windows version has not been fixed for years and is easy to attack.",
+      "next": "Replace or upgrade this PC to a supported Windows.",
+      "details": "Build {build} is Windows 7, 8 or 8.1 (or older). Their security updates ended years ago; most current software no longer supports them either.",
+      "why": "Known security holes stay open for good. Such a PC should not be used on a network with sensitive data. Cyber Essentials fails with unsupported Windows.",
+      "steps": [
+        "Back up important files.",
+        "Upgrade to a supported Windows, or replace the PC.",
+        "Until then: keep it off the internet and away from sensitive data."
       ]
     },
     "supWindowsEndedOld": {
@@ -3306,10 +3964,10 @@
     },
     "usrProfilesOld": {
       "title": "Old user profiles: {old}",
-      "summary": "{old} unused for {days}+ days, {approx}{size} GB",
+      "summary": "{old} unused for {days}+ days, {size}",
       "whyLine": "Old profiles take tens of GB and slow down backups and scans.",
       "next": "Remove the ones no longer needed in sysdm.cpl > Advanced > User Profiles.",
-      "details": "{old} of {count} user profiles on this PC have not been used for more than {days} days. Together they take {approx}{size} GB (warning from {limit} GB). Names are not shown.",
+      "details": "{old} of {count} user profiles on this PC have not been used for more than {days} days. Together they take {size} (warning from {limit} GB). Names are not shown.",
       "why": "On shared PCs, profiles of people who left or moved take tens of GB and slow down backups and antivirus scans.",
       "steps": [
         "Remove profiles that are no longer needed: System Properties (sysdm.cpl) > Advanced > User Profiles > Settings, or Settings > Accounts > Other users.",
@@ -3323,6 +3981,14 @@
       "whyLine": "With a direct connection, no proxy can get in the way.",
       "next": "Nothing to do.",
       "details": "No proxy is set for Windows services (WinHTTP) or for {who} (no proxy server, no setup script)."
+    },
+    "nacProxyAway": {
+      "title": "Company proxy not reachable (away from the office)",
+      "summary": "Not answering: {dead} · not on the company network",
+      "whyLine": "This PC is not on its company network right now; the company proxy usually only answers there or over VPN.",
+      "next": "If websites work, nothing to do. Otherwise connect to the VPN.",
+      "details": "A proxy is set but does not answer: {dead}. This domain PC is not on a network Windows recognises as its domain network, so a company proxy is expected not to answer here. WinHTTP (Windows services): {winhttp}. Proxy of {who}: {user}; setup script (PAC): {pac}.",
+      "why": "Shown for information. Away from the office the company proxy is normally out of reach; it is a problem only when it also does not answer in the office or over VPN."
     },
     "nacProxyDead": {
       "title": "Proxy does not answer",
@@ -3374,6 +4040,18 @@
       "details": "{count} mapped drive(s) of {who}: {letters}. Their file servers answer. Share paths are not shown.",
       "steps": [
         "If a drive still shows a red cross in File Explorer, use {tool:reconnectDrives}: Windows reconnects a drive when it is opened."
+      ]
+    },
+    "nacDrivesAway": {
+      "title": "Mapped drives not reachable (away from the office)",
+      "summary": "Server not answering: {down} · not on the company network",
+      "whyLine": "This PC is not on its company network right now, so the office file server cannot answer. That is expected.",
+      "next": "To open these drives away from the office, connect to the VPN, then use {tool:reconnectDrives}.",
+      "details": "Mapped drives of {who}: {letters}. File server does not answer: {down} (server name not found: {unknown}). This domain PC is not on a network Windows recognises as its domain network, so the office file server is out of reach. Share paths are not shown.",
+      "why": "Shown for information: the drives come back in the office or over VPN. It is a problem only when they do not answer there either.",
+      "steps": [
+        "Away from the office: connect to the VPN first, then use {tool:reconnectDrives}.",
+        "In the office and still not reachable: tell IT."
       ]
     },
     "nacDrivesDown": {
@@ -3545,13 +4223,53 @@
       "summary": "Last: {last} · PCIe {pcie}, CPU {cpu}, fatal {fatal}, memory {memory}",
       "whyLine": "The hardware itself reports these errors, usually before blue screens start.",
       "next": "Back up important files, then see whether crashes happened at the same time.",
-      "details": "Windows recorded {count} hardware error(s) (WHEA-Logger): PCI Express device corrected (17): {pcie}; processor / cache corrected (19): {cpu}; fatal hardware error (18): {fatal}; memory corrected (47): {memory}. The latest was at {last}. Critical: a fatal error, or any error in the last {cfg.hardware.recentDays} days; older corrected errors only = Warning.",
+      "details": "Windows recorded {count} hardware error(s) (WHEA-Logger): PCI Express device corrected (17): {pcie}; processor / cache corrected (19): {cpu}; fatal hardware error (18): {fatal}; memory corrected (47): {memory}. The latest was at {last}. A fatal (uncorrectable) error means the hardware could not repair it. Critical: a fatal error (18), or bursts of {cfg.hardware.wheaBurstCount}+ corrected errors on {cfg.hardware.wheaFloodDays} different days within {cfg.hardware.recentDays} days. Warning: {cfg.hardware.wheaBurstCount}+ corrected errors within {cfg.hardware.wheaBurstHours} hours, or corrected errors on {cfg.hardware.wheaRepeatDays} different days within {cfg.hardware.recentDays} days. A few isolated corrected errors = Info.",
       "why": "The hardware itself reports these errors, usually before blue screens with WHEA_UNCORRECTABLE_ERROR (0x124) start. A 'corrected' error was repaired this time, but the part that produced it is failing or overheating.",
       "steps": [
         "Use {tool:openReliability} to see whether blue screens or freezes happened at the same times.",
         "Memory errors (47): run {tool:memoryTest}. Processor errors (18 / 19): check cooling and remove any overclocking / XMP profile in the BIOS.",
         "PCI Express errors (17): update the BIOS and chipset / graphics / network drivers from the vendor; reseat or test the expansion card on a desktop.",
         "Back up important data and plan a hardware check if the errors continue."
+      ]
+    },
+    "hwWheaStream": {
+      "title": "Hardware keeps reporting errors ({count} in the last {days} days)",
+      "summary": "Last: {last} · PCIe {pcie}, CPU {cpu}, fatal {fatal}, memory {memory}",
+      "whyLine": "Bursts of hardware errors day after day usually come before blue screens.",
+      "next": "Back up important files, then check cooling and drivers.",
+      "details": "Windows recorded {count} hardware error(s) (WHEA-Logger): PCI Express device corrected (17): {pcie}; processor / cache corrected (19): {cpu}; fatal hardware error (18): {fatal}; memory corrected (47): {memory}. The latest was at {last}. Bursts of corrected errors came on {floodDays} different days this week - a steady stream, not routine noise. Critical: a fatal error (18), or bursts of {cfg.hardware.wheaBurstCount}+ corrected errors on {cfg.hardware.wheaFloodDays} different days within {cfg.hardware.recentDays} days. Warning: {cfg.hardware.wheaBurstCount}+ corrected errors within {cfg.hardware.wheaBurstHours} hours, or corrected errors on {cfg.hardware.wheaRepeatDays} different days within {cfg.hardware.recentDays} days. A few isolated corrected errors = Info.",
+      "why": "The hardware repaired each error, but a part that needs repairs this often is failing or overheating, usually shortly before blue screens with WHEA_UNCORRECTABLE_ERROR (0x124) start.",
+      "steps": [
+        "Use {tool:openReliability} to see whether blue screens or freezes happened at the same times.",
+        "Memory errors (47): run {tool:memoryTest}. Processor errors (18 / 19): check cooling and remove any overclocking / XMP profile in the BIOS.",
+        "PCI Express errors (17): update the BIOS and chipset / graphics / network drivers from the vendor; reseat or test the expansion card on a desktop.",
+        "Back up important data and plan a hardware check if the errors continue."
+      ]
+    },
+    "hwWheaBurst": {
+      "title": "Repeated corrected hardware errors ({count} in the last {days} days)",
+      "summary": "Last: {last} · PCIe {pcie}, CPU {cpu}, fatal {fatal}, memory {memory}",
+      "whyLine": "Corrected errors are usually harmless, but these come back more often than routine ones.",
+      "next": "Keep an eye on it: check cooling and update the BIOS and drivers.",
+      "details": "Windows recorded {count} hardware error(s) (WHEA-Logger): PCI Express device corrected (17): {pcie}; processor / cache corrected (19): {cpu}; fatal hardware error (18): {fatal}; memory corrected (47): {memory}. The latest was at {last}. All were corrected by the hardware, but they repeat: up to {burst} within {cfg.hardware.wheaBurstHours} hours, on {repeatDays} day(s) this week. Critical: a fatal error (18), or bursts of {cfg.hardware.wheaBurstCount}+ corrected errors on {cfg.hardware.wheaFloodDays} different days within {cfg.hardware.recentDays} days. Warning: {cfg.hardware.wheaBurstCount}+ corrected errors within {cfg.hardware.wheaBurstHours} hours, or corrected errors on {cfg.hardware.wheaRepeatDays} different days within {cfg.hardware.recentDays} days. A few isolated corrected errors = Info.",
+      "why": "Windows logs corrected errors on healthy hardware too, but a burst or errors coming back on several days can be the first sign of heat, a loose card or an ageing part.",
+      "steps": [
+        "Use {tool:openReliability} to see whether blue screens or freezes happened at the same times.",
+        "Memory errors (47): run {tool:memoryTest}. Processor errors (18 / 19): check cooling and remove any overclocking / XMP profile in the BIOS.",
+        "PCI Express errors (17): update the BIOS and chipset / graphics / network drivers from the vendor; reseat or test the expansion card on a desktop.",
+        "Back up important data and plan a hardware check if the errors continue."
+      ]
+    },
+    "hwWheaCorrected": {
+      "title": "{count} corrected hardware error(s) in the last {days} days",
+      "summary": "Last: {last} · PCIe {pcie}, CPU {cpu}, fatal {fatal}, memory {memory}",
+      "whyLine": "Windows logs corrected errors routinely, even on healthy hardware.",
+      "next": "Nothing to do unless they start to repeat.",
+      "details": "Windows recorded {count} hardware error(s) (WHEA-Logger): PCI Express device corrected (17): {pcie}; processor / cache corrected (19): {cpu}; fatal hardware error (18): {fatal}; memory corrected (47): {memory}. The latest was at {last}. The hardware corrected them, and there are only a few: this is routine, not a sign of a fault. Critical: a fatal error (18), or bursts of {cfg.hardware.wheaBurstCount}+ corrected errors on {cfg.hardware.wheaFloodDays} different days within {cfg.hardware.recentDays} days. Warning: {cfg.hardware.wheaBurstCount}+ corrected errors within {cfg.hardware.wheaBurstHours} hours, or corrected errors on {cfg.hardware.wheaRepeatDays} different days within {cfg.hardware.recentDays} days. A few isolated corrected errors = Info.",
+      "why": "A corrected error was repaired by the hardware itself. One or two now and then are normal; only a burst or a steady stream points to a failing part.",
+      "steps": [
+        "No action needed while there are only a few.",
+        "If blue screens or freezes happen, use {tool:openReliability} to see whether they match these times."
       ]
     },
     "hwDiskNone": {
@@ -3563,18 +4281,52 @@
       "why": "These errors usually appear in the event log before a disk's own health (SMART) reports a problem. None were found."
     },
     "hwDiskErrors": {
-      "title": "{count} disk error(s) in the event log in the last {days} days",
-      "summary": "Last: {last} · {targets}",
+      "title": "Disk errors: {incidents} incident(s) in the last {days} days ({count} events)",
+      "summary": "Disk health (SMART): {smart} · last: {last} · {targets}",
       "whyLine": "A failing disk can take its files with it, often soon.",
       "next": "Back up important data from this disk first, then check the disk.",
-      "details": "Bad block (disk 7): {badBlock}; controller error (disk 11): {controller}; paging error (disk 51): {paging}; request retried (disk 153): {retried}; file system damaged (Ntfs 55): {damaged}; volume needs a repair (Ntfs 98): {chkdsk}. Affected: {targets}. Latest at {last}. Critical: {cfg.hardware.diskErrorCriticalCount} or more in {days} days, or a bad block, paging error or file system damage in the last {cfg.hardware.recentDays} days; otherwise Warning.",
+      "details": "Events close in time are counted as one incident (less than {cfg.hardware.diskIncidentGapMinutes} min apart); the biggest burst had {burst} events in {burstSeconds} s. Bad block (disk 7): {badBlock}; controller error (disk 11): {controller}; paging error (disk 51): {paging}; request retried (disk 153): {retried}; file system damaged (Ntfs 55): {damaged}; volume needs a repair (Ntfs 98): {chkdsk}. Affected: {targets}. Disk health (SMART): {smart}; uncorrected read / write errors: {rwErrors}. {phantomNote}Latest at {last}. Critical: the disk itself reports a problem, or bad blocks / file system damage repeat: {cfg.hardware.diskSeriousRecentCount} separate incidents or more in the last {cfg.hardware.recentDays} days, or {cfg.hardware.diskErrorCriticalCount} in {days} days. Paging errors and retried requests alone never make it critical.",
       "why": "Read and write errors appear in the event log before a disk's own health (SMART) says \"not OK\". A failing disk can lose data at any time, and slows Windows down while it retries.",
       "steps": [
         "Back up important data from the affected disk first.",
         "Compare with the Disk cards (health, wear): the disk number in this card is the one Windows uses in Disk Management.",
         "For a USB disk or SD card: try another cable / port; retried requests (153) are often just a loose connection.",
-        "File system damage (Ntfs 55 / 98): run chkdsk on that drive (it may need a restart). Repeated bad blocks or paging errors: replace the disk."
+        "File system damage (Ntfs 55 / 98): run chkdsk on that drive (it may need a restart). Repeated bad blocks or a disk that reports a problem: replace the disk."
       ]
+    },
+    "hwDiskErrorsMild": {
+      "title": "Disk errors: {incidents} incident(s) in the last {days} days ({count} events)",
+      "summary": "Disk health (SMART): {smart} · last: {last} · {targets}",
+      "whyLine": "Nothing repeated and the disk reports no problem: most likely a one-off (power loss, sleep, cable, driver), but worth watching.",
+      "next": "Make sure you have a recent backup; scan again in a few days and see whether new incidents appear.",
+      "details": "Events close in time are counted as one incident (less than {cfg.hardware.diskIncidentGapMinutes} min apart); the biggest burst had {burst} events in {burstSeconds} s. Bad block (disk 7): {badBlock}; controller error (disk 11): {controller}; paging error (disk 51): {paging}; request retried (disk 153): {retried}; file system damaged (Ntfs 55): {damaged}; volume needs a repair (Ntfs 98): {chkdsk}. Affected: {targets}. Disk health (SMART): {smart}; uncorrected read / write errors: {rwErrors}. {phantomNote}Latest at {last}. Not critical: the disk does not report a problem, and bad blocks / file system damage did not repeat (fewer than {cfg.hardware.diskSeriousRecentCount} separate incidents in the last {cfg.hardware.recentDays} days) - one log entry alone is not confirmed. A controller error is often a cable or the power supply.",
+      "why": "One failure often writes hundreds of events within seconds. Paging, controller and retry errors also come from waking from sleep, a loose cable or a storage driver, not only from a worn disk. Repeated incidents on different days, bad blocks or a disk that reports a problem are the real signs of a failing disk.",
+      "steps": [
+        "Check that important data has a recent backup.",
+        "Compare with the Disk cards (health, wear): the disk number in this card is the one Windows uses in Disk Management.",
+        "If incidents repeat: update the storage / chipset driver, check the cable and power (desktop PC) and run chkdsk on the drive.",
+        "Scan again in a few days: new incidents on other days are a reason to plan replacing the disk."
+      ]
+    },
+    "hwDiskErrorsExternal": {
+      "title": "USB / external disk log entries: {incidents} incident(s) in the last {days} days ({count} events)",
+      "summary": "Not this PC's own disk · last: {last} · {targets}",
+      "whyLine": "USB sticks, memory cards and external disks write such errors when they are pulled out; this PC's own disks are not affected.",
+      "next": "Use \"Safely remove\" before unplugging. If the errors repeat, check that stick or disk and its cable.",
+      "details": "All these events are about a USB / external disk or a disk that is no longer connected - not this PC's own disks. Bad block (disk 7): {badBlock}; controller error (disk 11): {controller}; paging error (disk 51): {paging}; request retried (disk 153): {retried}; file system damaged (Ntfs 55): {damaged}; volume needs a repair (Ntfs 98): {chkdsk}. Affected: {targets}. {phantomNote}Latest at {last}. Never critical; a warning from {cfg.hardware.externalDiskWarningIncidents} incidents with more than paging / retry noise.",
+      "why": "Pulling out a USB disk while Windows writes to it leaves errors in the log. Repeated errors on the same stick or disk are a sign that it, or its cable, is wearing out: copy its data elsewhere.",
+      "steps": [
+        "Use \"Safely remove hardware\" before unplugging USB disks and memory cards.",
+        "If the errors repeat: copy the data from that disk elsewhere, try another cable / port, and run chkdsk on it."
+      ]
+    },
+    "hwDiskErrorsInfo": {
+      "title": "Disk log entries: {incidents} incident(s) in the last {days} days ({count} events)",
+      "summary": "Disk health (SMART): {smart} · last: {last} · {targets}",
+      "whyLine": "The disk reports itself healthy; these paging / retry entries are known noise, not a sign of failure.",
+      "next": "Nothing to do. If the PC freezes or files go missing, scan again.",
+      "details": "Only paging errors (disk 51): {paging} and retried requests (disk 153): {retried} - no bad block, controller error or file system damage. Events close in time are counted as one incident (less than {cfg.hardware.diskIncidentGapMinutes} min apart); the biggest burst had {burst} events in {burstSeconds} s. Affected: {targets}. Disk health (SMART): {smart}; uncorrected read / write errors: {rwErrors}. {phantomNote}Latest at {last}.",
+      "why": "Healthy NVMe disks often write bursts of these entries around sleep and paging, and a loose cable causes retried requests. When the log and the disk's own health disagree, the disk is right: it reports no problem and no errors it could not correct."
     },
     "hwMemNone": {
       "title": "No memory test result",
@@ -3609,6 +4361,19 @@
         "Replace the faulty memory module."
       ]
     },
+    "hwMemErrorsOld": {
+      "title": "An old memory test found errors",
+      "summary": "Tested {date} ({daysAgo} days ago) · old result",
+      "whyLine": "This result is old: the memory may have been replaced or fixed since.",
+      "next": "Run the memory test again to see the current state.",
+      "details": "Windows Memory Diagnostic, run on {date} ({daysAgo} days ago), reported problems with the memory (RAM). Windows keeps that last result until the test runs again, so it may describe memory that has been replaced or an overclock that was removed since. Results older than {recentDays} days are shown for information only.",
+      "why": "Shown for information. If the memory was not replaced since, test it again: faulty memory causes crashes and damaged files.",
+      "steps": [
+        "Run {tool:memoryTest} again (it needs a restart).",
+        "No errors: the card shows OK from then on.",
+        "Errors again: back up important data and have the memory replaced."
+      ]
+    },
     "hwMemAdvised": {
       "title": "Memory errors reported: test the memory",
       "summary": "{whea} WHEA memory error(s) · last test: {date}",
@@ -3623,24 +4388,51 @@
     },
     "hwThrottleOK": {
       "title": "No signs of CPU throttling",
-      "summary": "Now {mhz} MHz at {load} % load (base {base} MHz)",
+      "summary": "No limit under load, no long limit while awake",
       "whyLine": "The processor was not held back for long, so it can run at full speed.",
       "next": "Nothing to do.",
-      "details": "In the last {days} days Windows wrote {reports} report(s) that the firmware limited the CPU (Kernel-Processor-Power 37), none of them {minutes} minutes or longer: short ones at start-up are normal on many laptops. Right now the CPU runs at {mhz} MHz with {load} % load (base clock {base} MHz); an idle CPU slows down on purpose. PC Scanner does not show temperatures: Windows cannot read them reliably on most PCs. {clockNote}",
+      "details": "In the last {days} days Windows wrote {reports} report(s) that the firmware limited the CPU (Kernel-Processor-Power 37); none of them held it back {minutes} minutes or longer while the PC was on (sleep and power-off are not counted). Short ones at start-up are normal on many laptops. {clockNow} PC Scanner does not show temperatures: Windows cannot read them reliably on most PCs. {clockNote}",
       "why": "The CPU was not held back for long."
     },
     "hwThrottleEvents": {
-      "title": "CPU was held back by the firmware",
-      "summary": "{long} long limit(s), about {hours} h in {days} days",
-      "whyLine": "A processor that is held back runs much slower than it should.",
-      "next": "Check whether the PC is slow under load, then the vents and fan.",
-      "details": "In the last {days} days the firmware limited the CPU speed (Kernel-Processor-Power 37) {long} time(s) for {minutes} minutes or longer: about {hours} hours in total, the longest {longest} hours, the latest report at {last}. Windows counts this time since its previous report. Short limits at start-up are normal; long ones mean the CPU was held back for long periods, not only while starting. Typical causes: overheating (dust, a failing fan, a blocked air vent), a charger with too little power, or a BIOS / power plan limit. Right now: {mhz} MHz at {load} % load (base {base} MHz). Temperatures are not shown: Windows cannot read them reliably on most PCs. {clockNote}",
-      "why": "\"The laptop is slow and noisy\": a CPU that is held back runs much slower than it should, and constant heat shortens the life of the PC.",
+      "title": "The firmware limited the CPU while the PC was on",
+      "summary": "{long} long limit(s) while awake, about {hours} h in {days} days",
+      "whyLine": "For information: the log does not say whether the PC was busy, so this alone is no fault.",
+      "next": "If the PC feels slow under load, give it work (a big file, a video) and scan again while it runs.",
+      "details": "In the last {days} days the firmware limited the CPU speed (Kernel-Processor-Power 37) {long} time(s) for {minutes} minutes or longer while the PC was on: about {hours} hours in total, the longest {longest} hours, the latest report at {last}. Windows counts this time since its previous report, sleep and power-off included, so PC Scanner only counts the time since the last start or wake. The event does not say whether the CPU was busy: real throttling (dust, a failing fan, a weak charger) shows as a low clock under load, which PC Scanner measures during the scan. {clockNow} Temperatures are not shown: Windows cannot read them reliably on most PCs. {clockNote}",
+      "why": "A CPU held back under load runs much slower than it should. Held back while idle it only saves power - which one it was can only be seen under load.",
       "steps": [
         "Ask whether the PC is slow under load and whether the fan is loud; check that the air vents are free (not on a bed or a lap).",
+        "To check: start something heavy (copy a big file, play a video) and scan again while it runs - a low clock under load is real throttling.",
         "Use the original charger with enough power (watts). Check the power plan / vendor tool for a quiet or eco mode.",
-        "Have the fans and heatsink cleaned of dust; on an older laptop renew the thermal paste.",
-        "Update the BIOS: vendors often fix power and fan control there."
+        "If it is really throttled: have the fans and heatsink cleaned of dust, and update the BIOS."
+      ]
+    },
+    "hwThrottleHeld": {
+      "title": "The firmware kept the CPU at a fixed limit",
+      "summary": "Held unchanged while awake: about {heldHours} h, {held} report(s) in {days} days",
+      "whyLine": "For information: a limit that never changed for hours is a firmware or charger setting, not heat.",
+      "next": "If the PC felt slow then, restart it; if the limit comes back, check the charger and update the BIOS.",
+      "details": "In the last {days} days Windows reported {held} time(s) (Kernel-Processor-Power 37) that the firmware kept the CPU speed limited for {minutes} minutes or longer while the PC was on: about {heldHours} hours in total, the longest {heldLongest} hours, the latest report at {heldLast}. The limit did not change once in that time. Heat makes a limit come and go; one that stays the same for hours or days is set by the firmware or the power supply (a charger with too little power, a BIOS power setting) and often lasts until the next restart. Windows writes such a report once a day while the limit stays, and counts its time since the previous report, sleep and power-off included, so PC Scanner only counts the time since the last start or wake. {clockNow} Temperatures are not shown: Windows cannot read them reliably on most PCs. {clockNote}",
+      "why": "A CPU kept at a lower speed for days is slower than it should be, but it is not overheating. Whether it held the PC back can only be seen under load.",
+      "steps": [
+        "Restart the PC: a limit that got stuck (often after sleep) usually goes away.",
+        "Use the original charger with enough power (watts): with a weak or USB-C charger the firmware often limits the CPU.",
+        "If it comes back after a restart: update the BIOS and check the power plan / vendor tool for a quiet or eco mode.",
+        "To see whether it slows the PC down: start something heavy (copy a big file, play a video) and scan again while it runs."
+      ]
+    },
+    "hwThrottleNowOnce": {
+      "title": "CPU was held back during the scan",
+      "summary": "{mhz} MHz at {load} % load, base {base} MHz · one measurement",
+      "whyLine": "Measured once now: it may be temporary (heat after heavy work); the log shows no repeated limits.",
+      "next": "If the PC is often slow and hot, check the vents and fan and use the original charger.",
+      "details": "Under load ({load} %) the CPU ran at only {mhz} MHz, below {cfg.hardware.throttleBelowBasePercent} % of its base clock ({base} MHz), on mains power, while PC Scanner measured it. The event log shows no firmware limits of {minutes} minutes or longer that came and went in the last {days} days, so this one measurement is shown for information. {heldNote} {clockNote}",
+      "why": "A CPU that is held back again and again runs much slower than it should, usually because of heat or a weak charger. One short dip is not that.",
+      "steps": [
+        "If the PC is often slow and noisy: check that the air vents are free and listen to the fan.",
+        "Use the original charger with enough power (watts).",
+        "Scan again while the PC is slow and compare."
       ]
     },
     "hwThrottleNow": {
@@ -3771,6 +4563,8 @@
     "mockTip": "Sample data (demo mode) - not from this PC"
   },
   "disk": {
+    "hoursValue": "{n} hours",
+    "hoursUnreliable": "unknown (the disk reports an impossible number - its SMART data is not reliable)",
     "noLabel": "Local disk",
     "unknown": "unknown",
     "noDrives": "no drive letter",
@@ -3813,6 +4607,10 @@
       "ethernet": "Ethernet (cable)",
       "other": "other connection"
     },
+    "offline": {
+      "airplane": "Airplane mode is on",
+      "disabled": "every network adapter is turned off"
+    },
     "wifiNoSignal": "Windows did not report the Wi-Fi signal strength",
     "part": {
       "adapter": "network adapters",
@@ -3821,8 +4619,18 @@
     }
   },
   "tools": {
+    "strip": "One-click actions",
+    "show": "Show",
+    "hide": "Hide",
     "title": "Quick tools",
-    "hint": "Safe network fixes you can run at any time, even when everything looks OK. Each one asks first and is checked again afterwards."
+    "hint": "Fixes you can run at any time, even when everything looks OK. Some delete for good: the confirmation says so. Each one asks first and is checked again afterwards."
+  },
+  "feedback": {
+    "failedTitle": "The feedback form could not be opened",
+    "failedText": "Windows could not open the browser. Open this address yourself in any browser (or on your phone):",
+    "versions": "If you like, type your versions into the form: {versions}",
+    "copyLink": "Copy the link",
+    "close": "Close"
   },
   "dialog": {
     "ok": "OK",
@@ -3832,7 +4640,7 @@
   "fixes": {
     "flushDns": {
       "title": "Flush DNS cache",
-      "short": "Forgets saved website addresses. Safe, takes a second.",
+      "short": "Deletes saved website addresses. Windows looks them up again.",
       "what": "Windows keeps a short list of website names and their addresses so pages open faster. If an entry in that list is wrong or out of date, a website may not open. This deletes the list; Windows simply looks the addresses up again. Nothing else is changed."
     },
     "renewIp": {
@@ -3847,13 +4655,13 @@
     },
     "defenderQuickScan": {
       "title": "Run Defender quick scan",
-      "short": "Checks the places malware usually hides. Takes a few minutes.",
-      "what": "Microsoft Defender scans the places where malware usually hides (running programs, startup items, system folders). It usually takes 2-10 minutes; the PC can be used meanwhile but may be a little slower. Anything found is handled by Defender as usual."
+      "short": "Checks where malware usually hides. May delete what it finds.",
+      "what": "Microsoft Defender scans the places where malware usually hides (running programs, startup items, system folders). It usually takes 2-10 minutes; the PC can be used meanwhile but may be a little slower. What it finds it may delete or quarantine, by its own settings."
     },
     "defenderRealtime": {
       "title": "Turn on real-time protection",
-      "short": "Switches Defender real-time protection back on.",
-      "what": "Microsoft Defender starts checking files again the moment they are opened or downloaded. This only turns protection ON; nothing is turned off.",
+      "short": "Switches real-time protection back on. It may delete what it finds.",
+      "what": "Microsoft Defender starts checking files again the moment they are opened or downloaded. What it takes for a threat it may delete or quarantine at once, including a tool you use on purpose.",
       "note": "If tamper protection, a company policy (Group Policy / Intune) or another antivirus controls this setting, Windows may refuse or silently ignore the change. PC Scanner checks again afterwards and will tell you.",
       "blocked": "Real-time protection is still off. Windows did not apply the change - usually because tamper protection, a company policy (Group Policy / Intune) or another antivirus controls this setting. PC Scanner does not bypass these protections.\n\nWhat to do: open Windows Security > Virus & threat protection > Manage settings and switch \"Real-time protection\" on there. If it is greyed out (\"managed by your organization\"), contact the IT administrator."
     },
@@ -3867,6 +4675,42 @@
       "title": "Scan for hardware changes",
       "short": "Windows re-detects all devices. Safe, a few seconds.",
       "what": "Windows looks for hardware again, exactly like \"Scan for hardware changes\" in Device Manager. Devices that were not detected get a new chance, and missing drivers are often installed automatically. Nothing is removed."
+    },
+    "findDeviceDriver": {
+      "title": "Find a driver for this device",
+      "short": "Asks Windows Update which drivers it offers (the Drivers block). Nothing is installed.",
+      "what": "Starts the Drivers step: the official Windows Update is asked which drivers it offers for this PC, and each device with an error then says whether there is one for it. Nothing is downloaded or installed, and nothing on the PC changes."
+    },
+    "installDeviceDriver": {
+      "title": "Install this driver",
+      "short": "Installs ONE driver from the official Windows Update, made for this exact device, after a restore point.",
+      "what": "Windows Update downloads and installs ONE driver for this device, the one you leave selected, nothing else. A restore point is created first; without it nothing is installed. PC Scanner never restarts the PC.",
+      "message": "Windows Update downloads and installs ONE driver for \"{device}\" (Device Manager error code {code}): the one you leave selected, nothing else. Only drivers from Windows Update, signed by Microsoft and made for this exact device. A restore point is created first; without it nothing is installed. Afterwards the device is checked again. PC Scanner never restarts the PC.",
+      "note": "Only a driver from the official Windows Update, signed by Microsoft, made for one of this device's own hardware IDs - never a generic one; one driver per device. A restore point is required first. If Windows asks for a restart, you are told; PC Scanner does not restart by itself.",
+      "caption": "Driver to install (one per device):",
+      "option": "{name}, {version}",
+      "nothing": "No driver can be installed for this device now: the Drivers step of this scan does not list one for it any more. Scan again, then look for a driver again.",
+      "noRestorePoint": "The driver was not installed: a restore point is required first, and none could be created. Nothing was changed.",
+      "noReason": "no reason was given",
+      "nothingChanged": "Nothing was changed: the device keeps the driver it had.",
+      "rollback": "To go back: Undo changes (the restore point PC Scanner made before the install) or System Restore, or Device Manager > the device > Properties > Driver > Roll Back Driver.",
+      "stillNext": "What next: the driver from the device's or the PC's maker, or Device Manager (the device's Properties say more about the error).",
+      "rollbackFailed": "PC Scanner could not take this driver back by itself (for example, the same driver package was already on the PC before), so use the way back below.",
+      "display": {
+        "warning": "Graphics driver: changing it can leave the screen black or flickering until Windows starts again with the old one.",
+        "rescue": "If the screen stays black: hold Shift and choose Restart (on the sign-in screen: the power button at the bottom right) > Troubleshoot > Advanced options > Startup Settings > Restart > 4 (Safe Mode). Then Device Manager > Display adapters > the adapter > Properties > Driver > Roll Back Driver, or System Restore to the restore point PC Scanner made before the install.",
+        "ddu": "A clean reinstall of a graphics driver is done with DDU (Display Driver Uninstaller) in Safe Mode, from the graphics card maker's driver; PC Scanner does not run it.",
+        "acknowledge": "I have read how to get back if the screen stays black"
+      },
+      "result": {
+        "fixed": "Installed: {name}. The device no longer reports an error in Device Manager.",
+        "restart": "Installed: {name}. Windows needs a restart to finish it: whether the device works shows after the restart (PC Scanner does not restart by itself).",
+        "still": "Installed: {name}, but the device still reports error code {code} in Device Manager: this driver did not fix it.",
+        "rolledBack": "Installed: {name}, but the device still reported an error, so PC Scanner took this driver back at once: the device has the driver it had before.",
+        "unverified": "Installed: {name}. Whether the device still reports an error could not be read again.",
+        "nothing": "No driver was installed: {reason}",
+        "unknown": "Whether the driver was installed is not known: the step broke off ({reason}). Look in Device Manager; the restore point is the way back."
+      }
     },
     "openDeviceManager": {
       "title": "Open Device Manager",
@@ -3903,6 +4747,31 @@
       "title": "Refresh group policy",
       "short": "Applies the newest company policies now (domain PCs only).",
       "what": "Asks the domain for the newest group policies and applies them now instead of waiting up to 90 minutes. Some policies may need a sign-out or restart; Windows will say so."
+    },
+    "repairFromIso": {
+      "title": "Repair from a Windows ISO",
+      "short": "Repairs the component store from a Windows ISO you choose (same version and edition), not from Windows Update.",
+      "what": "You choose the install.wim or install.esd of a Windows ISO you mounted. Only an image of exactly this Windows (build, edition, architecture) is used. A restore point is created first; without it nothing runs. Then DISM repairs the component store from that image only, never from Windows Update. PC Scanner does not restart the PC.",
+      "note": "Takes 15-45 minutes. Nothing is downloaded: the ISO must be of the same Windows version, edition and language. Do not turn off the PC or remove the ISO until it finishes.",
+      "item": "Image {index}: {name} ({edition}, {version}) in {file}",
+      "nothing": "No source was chosen: nothing was started.",
+      "choose": "Mount a Windows ISO of exactly this version and edition (double-click the .iso file), then choose its install.wim or install.esd (in the \"sources\" folder of the ISO's drive). PC Scanner downloads nothing.",
+      "chooseButton": "Choose install.wim / install.esd",
+      "noSource": "No source was chosen: nothing was started. To repair, mount a Windows ISO and choose its install.wim or install.esd.",
+      "notImage": "\"{path}\" is not a Windows install image (install.wim / install.esd): nothing was started.",
+      "unreadable": "The images in \"{path}\" could not be read ({error}): nothing was started.",
+      "noMatch": "\"{path}\" has no image of this Windows - {system}. Images in it: {images}. Nothing was started: an image of another build, edition or architecture would not repair this one, so none is guessed.",
+      "noImages": "none",
+      "storeUnknown": "not checked (could not be read)",
+      "notStarted": "DISM did not start",
+      "result": {
+        "done": "DISM finished without an error and the component store now reads healthy. Component store: {store}.",
+        "stillDamaged": "DISM finished without an error, but the component store still reads damaged. Component store: {store}.",
+        "notVerified": "DISM finished without an error; whether the store is repaired is not checked (it could not be read again). Component store: {store}.",
+        "failed": "DISM could not repair the component store from the ISO: {code}. Component store: {store}.",
+        "restart": "Windows needs a restart to finish the repair. PC Scanner does not restart the PC: restart it when it suits you.",
+        "rollback": "If something is wrong after it, you can go back with the restore point PC Scanner made before the repair (Undo changes or System Restore)."
+      }
     },
     "repairSystem": {
       "title": "Repair Windows system files",
@@ -3943,6 +4812,11 @@
       "sizeMB": "{mb} MB",
       "sizeGB": "{gb} GB",
       "result": {
+        "notMeasured": "Cleanup finished; how much space it freed could not be measured.",
+        "noGain": "Cleanup finished, but free space on drive C: did not grow. Now {free} GB free.",
+        "partialNoGain": "Cleaned in part; free space on drive C: did not grow. Now {free} GB free.",
+        "partial": "Cleaned in part. Free space on drive C: grew by {freed} GB. Now {free} GB free.",
+        "failed": "Cleanup failed. {free} GB free on drive C: now.",
         "done": "Freed {freed} GB on drive C:. Now {free} GB free.",
         "someFailed": "Not everything could be cleaned: {items}. The details are in the action log."
       }
@@ -3955,7 +4829,7 @@
     },
     "clearPrintQueue": {
       "title": "Clear print queue and restart spooler",
-      "short": "Deletes stuck print jobs and restarts the Print Spooler. Safe.",
+      "short": "Deletes waiting print jobs for good and restarts the Print Spooler.",
       "what": "Stops the Print Spooler, deletes the waiting print job files in C:\\Windows\\System32\\spool\\PRINTERS (no other folder) and starts the spooler again.",
       "note": "Documents that are still waiting to print are deleted and have to be sent again."
     },
@@ -3972,6 +4846,11 @@
         "installing": "Windows is installing updates right now (Windows Modules Installer is running). Wait until it has finished, then try again."
       },
       "result": {
+        "notMeasured": "Cleanup finished; how much space it freed could not be measured.",
+        "noGain": "Cleanup finished, but free space on drive C: did not grow. Now {free} GB free.",
+        "partialNoGain": "Cleaned in part; free space on drive C: did not grow. Now {free} GB free.",
+        "partial": "Cleaned in part. Free space on drive C: grew by {freed} GB. Now {free} GB free.",
+        "failed": "Cleanup failed. {free} GB free on drive C: now.",
         "done": "Freed {freed} GB on drive C:. Now {free} GB free.",
         "servicesOk": "Windows Update and BITS are running again. Windows downloads again whatever it still needs.",
         "servicesFailed": "Windows Update or BITS could not be started again. Restart the PC - both services start by themselves."
@@ -4041,6 +4920,10 @@
         "yes": "Close Teams and clear"
       },
       "result": {
+        "noGain": "Cleanup finished, but the Teams cache is no smaller. In the cache now: {left}.",
+        "partialNoGain": "Teams cache cleared in part, but it is no smaller. In the cache now: {left}.",
+        "partial": "Teams cache cleared in part: {freed} less. Still in the cache: {left}.",
+        "failed": "The Teams cache was not cleared. In the cache now: {left}.",
         "done": "Teams cache cleared: {freed} freed. Still in the cache (files in use): {left}.",
         "notClosed": "Teams could not be closed, so nothing was deleted. Quit Teams yourself (right-click its icon next to the clock > Quit) and try again.",
         "signIn": "Start Teams again. The first start takes a little longer, and you may need to sign in."
@@ -4059,11 +4942,48 @@
       "note": "Bigger step: OneDrive checks every file again (a full re-sync), which takes hours with many files and uses the network. Synced SharePoint libraries may need to be added again (\"Sync\" in SharePoint), \"choose folders\" choices can be lost, and OneDrive may ask to sign in again.",
       "still": "After the reset OneDrive checks every file again, so the signs can stay until it is finished. Click its icon next to the clock to follow the progress, and scan again later."
     },
+    "enableCrashDumps": {
+      "title": "Turn on memory dumps",
+      "short": "The next blue screen is saved, so its cause can be found.",
+      "what": "Sets CrashDumpEnabled = 7 (automatic memory dump, the Windows default) in HKLM\\SYSTEM\\CurrentControlSet\\Control\\CrashControl. Nothing else is changed and no files are touched. Windows applies it after a restart.",
+      "note": "What changes: at a blue screen Windows saves a small dump in the Minidump folder and a kernel dump (MEMORY.DMP, overwritten each time) - it uses disk space only after a blue screen. A restart is needed. To undo: System Properties > Advanced > Startup and Recovery, or \"Undo changes\"."
+    },
     "turnOffFastStartup": {
       "title": "Turn off Fast Startup",
       "short": "\"Shut down\" then really ends Windows, and the uptime is reliable.",
       "what": "Sets HiberbootEnabled = 0 in HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power. It works from the next shut down. Hibernation itself is not changed. No files are touched, and no restart is needed.",
       "note": "What changes: starting the PC from a shut down takes a little longer, often only a few seconds on an SSD. To undo: Control Panel > Power Options > Choose what the power buttons do > Turn on fast start-up."
+    },
+    "installDriverUpdate": {
+      "title": "Update driver",
+      "short": "Safely installs this one driver update from the official Windows Update: restore point, install, device check, automatic roll-back.",
+      "what": "First a restore point is created; without it nothing is installed. Then Windows Update installs only the driver update you leave ticked. After it PC Scanner checks that the device works; if it reports an error, the new driver is taken back to the one it had. PC Scanner never restarts the PC.",
+      "note": "Free: the scan finds which drivers can be updated. PRO: the safe install with automatic roll-back. Drivers come only from the official Windows Update. If Windows asks for a restart, you are told; PC Scanner does not restart by itself.",
+      "item": "{name}: {current} → {offered}",
+      "nothing": "The last scan found no driver update offered by Windows Update. Scan again first.",
+      "noRestorePoint": "The driver was not installed: a restore point is required first, and none could be created. Nothing was changed.",
+      "precheck": {
+        "restore": "System Restore is not available on this PC (switched off by policy or missing), so the required restore point cannot be created.",
+        "internet": "No internet connection. The driver is downloaded from Windows Update."
+      }
+    },
+    "installAllDriverUpdates": {
+      "title": "Update all drivers",
+      "short": "Safely installs the driver updates you leave ticked: restore point, install, device check, automatic roll-back.",
+      "what": "First a restore point is created; without it nothing is installed. Then Windows Update installs the driver updates you leave ticked, one after the other. After each, PC Scanner checks that its device works; if it reports an error, that driver is taken back to the one it had. PC Scanner never restarts the PC.",
+      "note": "Drivers come only from the official Windows Update. A restore point is required first. Close anyway stops before the next driver, never in the middle of one.",
+      "forDevice": " - for \"{device}\", which has an error in Device Manager",
+      "alternative": " - another driver for \"{device}\": only one driver per device is installed, tick one",
+      "nothing": "The last scan found no driver update offered by Windows Update. Scan again first.",
+      "noRestorePoint": "No driver was installed: a restore point is required first, and none could be created. Nothing was changed."
+    },
+    "vendorServiceManual": {
+      "title": "Set startup to Manual (clears the warning)",
+      "short": "Sets the startup of a stopped vendor OC utility to Manual. It is not started.",
+      "what": "The startup type of each service you leave ticked changes from Automatic to Manual. The service is not started, stopped or removed, and the utility stays installed.",
+      "note": "If you use this feature, the utility may stop working by itself until its service is started. To undo: services.msc, the service, Startup type Automatic. An update of the utility can set it back to Automatic.",
+      "item": "{name} ({utility})",
+      "nothing": "The last scan found no stopped vendor utility service."
     },
     "startAutoService": {
       "title": "Start a stopped automatic service",
@@ -4085,16 +5005,35 @@
       "still": "Windows is indexing again: Outlook mail comes back into the index bit by bit. Leave the PC on and signed in, and scan again later."
     },
     "clearBrowserCache": {
+      "line": {
+        "unverified": "{browser}: result not verified",
+        "notRun": "{browser}: not started",
+        "none": "{browser}: no cache",
+        "failed": "{browser}: not cleared - {reason}",
+        "partial": "{browser}: partly cleared ({reason}). Still in the cache: {left}",
+        "cleared": "{browser}: cleared. Still in the cache: {left}"
+      },
       "title": "Clear browser cache",
       "short": "Empties only the cache of the browsers you tick, and only while they are closed.",
-      "what": "For the user signed in at the screen, only these cache folders of every browser profile are emptied: Cache, Code Cache and GPUCache (in %LOCALAPPDATA%\\Microsoft\\Edge\\User Data and %LOCALAPPDATA%\\Google\\Chrome\\User Data). Cookies, saved passwords, history, bookmarks and extensions are not touched. A browser that is still running is skipped: PC Scanner never closes it, so no open tab or form is lost.",
+      "what": "For the user signed in at the screen, only the cache folders of every browser profile are emptied: Microsoft Edge, Google Chrome and Brave - Cache, Code Cache and GPUCache (in %LOCALAPPDATA%\\...\\User Data); Opera and Opera GX - Cache, System Cache, Code Cache and GPUCache (in %LOCALAPPDATA% and %APPDATA%\\Opera Software, each in its own folder); Mozilla Firefox - cache2 and startupCache of every profile (only in %LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles). Cookies, saved passwords, history, bookmarks, extensions and the profiles themselves are not touched. A browser that is not installed is skipped. A browser that is still running is skipped: PC Scanner never closes it, so no open tab or form is lost. Opera and Opera GX are told apart by the folder they run from; when PC Scanner cannot tell which one is open, both wait.",
       "note": "Close the browser first (all its windows; Edge can also keep running in the background - check the icons next to the clock). Websites load a little slower the first time.",
       "item": "{browser} - {size}",
       "itemRunning": "{browser} - {size} (running now: close it first)",
-      "nothing": "The last scan found no Edge or Chrome cache of the signed-in user.",
+      "nothing": "The last scan found no browser cache of the signed-in user.",
+      "running": {
+        "title": "Close the browser first",
+        "text": "Open right now: {browsers}. While a browser is running, Windows keeps its cache files locked, so they cannot be deleted. Close all its windows and its icon next to the clock (Chrome and Edge can keep running in the background), then check again. PC Scanner never closes a browser for you.",
+        "caption": "What next?",
+        "recheck": "I closed it - check again",
+        "without": "Continue without: {browsers}",
+        "continue": "Continue"
+      },
       "result": {
-        "done": "Browser cache cleared. Still in the cache (files in use): {left}.",
-        "running": "{browsers} was still running, so its cache was not cleared. Close it completely (also its icon next to the clock) and try again.",
+        "leftUnknown": "not measured",
+        "none": "There was no browser cache to clear.\n{list}",
+        "failed": "The browser cache was not cleared.\n{list}",
+        "mixed": "Not every browser cache was cleared.\n{list}",
+        "done": "Browser cache cleared.\n{list}",
         "signIn": "Open the browser again: the first pages load a little slower, your sign-ins and bookmarks are kept."
       }
     },
@@ -4105,11 +5044,6 @@
       "precheck": {
         "running": "Outlook is already running. Close Outlook first (also check its icon next to the clock), then try again."
       }
-    },
-    "openMailProfiles": {
-      "title": "Open Mail profiles",
-      "short": "Opens Control Panel > Mail (Outlook profiles).",
-      "what": "Opens Control Panel > Mail, where Outlook profiles and data files are managed - for example to create a new profile when Outlook does not start. Nothing is changed."
     },
     "enableFirewall": {
       "title": "Turn on Windows Firewall",
@@ -4205,7 +5139,35 @@
       "restart": "The reset only takes effect after a restart: restart the PC, then scan again."
     }
   },
+  "group": {
+    "show": "Show items ({count})",
+    "hide": "Hide items",
+    "countCritical": "{n} critical",
+    "countWarning": "{n} warning",
+    "countOK": "{n} OK",
+    "countUnknown": "{n} not checked",
+    "mine": {
+      "title": "Your settings",
+      "count": "{n} accepted by you",
+      "summary": "Findings you marked as intended settings on this PC. They are shown as information, are not counted as problems and do not lower the health score. Use \"Count it as a problem again\" on a card to undo."
+    },
+    "stability": {
+      "title": "System stability",
+      "bsod": "Blue screens in {days} days: {count}",
+      "bsodUnknown": "Blue screens: not checked",
+      "shutdowns": "Unexpected shutdowns: {count}",
+      "shutdownsUnknown": "Unexpected shutdowns: not checked",
+      "crashes": "Program crashes in {days} days: {count}",
+      "crashesUnknown": "Program crashes: not checked",
+      "dumpsOn": "Memory dumps: on",
+      "dumpsOff": "Memory dumps: off",
+      "dumpsUnknown": "Memory dumps: not checked"
+    }
+  },
   "batch": {
+    "failedTitle": "Some fixes did not work",
+    "failedText": "Why, and what to do:",
+    "failedItem": "{title}: {reason}",
     "button": "Fix all safe issues ({count})",
     "buttonTip": "Runs every safe fix for the problems found, one after the other, with one confirmation",
     "dialogTitle": "Fix all safe issues ({count})?",
@@ -4213,29 +5175,52 @@
     "planItem": "{n}. {title} - {time}\n    {command}",
     "noteOrder": "If one fix fails, it is marked \"Failed\" and the next one still runs.",
     "noteRecheck": "At the end every affected check runs again and a summary shows what was fixed.",
-    "noteDecide": "Not included - they need your decision and have their own buttons: {list}.",
+    "noteDecide": "Not included - they need your decision and have their own buttons: {list}. You can solve them later one by one, right here; there is no need to reinstall Windows.",
     "run": "Run all",
     "timeSec": "about {s} s",
     "timeMin": "about {m} min",
+    "selectTitle": "Safe fixes - choose what to apply",
+    "selectText": "Tick the fixes you want. Each one runs with the same protection as \"Fix all safe issues\": a confirmation, a restore point and a re-check. Hover over an item to see its exact command.",
+    "selectAll": "Select all",
+    "selectNone": "Clear all",
+    "selectHint": "Tick the items you want to apply.",
+    "itemFor": "For: {card} · {time}",
+    "fixSelected": "Fix selected ({count})",
+    "fixSelectedTip": "Runs only the ticked safe fixes, one after the other, with one confirmation",
+    "dialogTitleSelected": "Fix selected ({count})?",
     "decideTitle": "Needs your decision",
-    "decideText": "Not part of \"Fix all safe issues\": these take long, interrupt the connection or need a choice.",
+    "decideCalm": "✓ Nothing drastic: each item is solved right here, one at a time. Its button explains what it does and asks before it runs. There is no need to reinstall Windows.",
+    "decideText": "Not part of \"Fix all safe issues\": these take long, interrupt the connection, delete or may delete something, or need a choice.",
     "resultTitle": "Fix all safe issues - {time}, total time {duration}",
-    "resultTotals": "Fixed: {fixed} · Still a problem: {still} · Failed: {failed}",
+    "resultTotals": "Fixed: {fixed} · Still a problem: {still} · Failed: {failed} · Not verified: {unverified}",
     "outcome": {
+      "notRun": "Not run",
+      "stopUnconfirmed": "Stop not confirmed ⚠️",
+      "unverified": "Not verified ⚠️",
       "fixed": "Fixed ✅",
       "still": "Still a problem ⚠️",
       "failed": "Failed ❌"
     },
-    "ticketTitle": "FIX ALL SAFE ISSUES ({time}, {duration}): fixed {fixed}, still a problem {still}, failed {failed}",
+    "ticketTitle": "FIX ALL SAFE ISSUES ({time}, {duration}): fixed {fixed}, still a problem {still}, failed {failed}, not verified {unverified}",
     "ticketItem": "- {outcome} {title} ({command}), exit code {exit}",
-    "reportLine": "{time}, total time {duration}: fixed {fixed}, still a problem {still}, failed {failed}."
+    "reportLine": "{time}, total time {duration}: fixed {fixed}, still a problem {still}, failed {failed}, not verified {unverified}."
   },
   "def": {
+    "noOtherAv": "and no other antivirus is active",
+    "otherAvUnknown": "and whether another antivirus is active could not be checked",
+    "unreadable": {
+      "realtime": "Windows did not report whether real-time protection is on.",
+      "signatures": "Windows reported no valid date for the last signature update (empty or a placeholder date).",
+      "scan": "Windows reported no valid date for the last quick scan (empty or a placeholder date)."
+    },
     "on": "on",
     "off": "off",
     "policyYes": "yes - a company policy (Group Policy / Intune) switches it off",
     "policyNo": "no",
     "part": {
+      "realtime": "Defender real-time protection",
+      "signatures": "the age of the Defender signatures",
+      "scan": "the last Defender quick scan",
       "status": "Microsoft Defender status",
       "threats": "Defender threat history"
     },
@@ -4294,13 +5279,96 @@
     }
   },
   "stab": {
+    "estimate": {
+      "line": "Without a dump - less accurate, from the stop code in the event log only: {kind}.",
+      "unknown": "Without a dump the cause cannot be told from this stop code either: the stop code above remains the main clue.",
+      "kind": {
+        "hardware": "looks like hardware (processor, memory, power supply or overheating), not a program",
+        "disk": "probably the disk",
+        "storage": "looks like the disk or what connects it (its driver, the cable, the controller)",
+        "memory": "looks like memory (RAM) or a driver that damaged memory",
+        "driver": "looks like a driver - which one cannot be told without a dump"
+      },
+      "smart": {
+        "bad": "The disk itself reports a problem (SMART): back up your data now.",
+        "status": "The stop code itself says a read from the disk failed: back up your data now and check the Disk cards.",
+        "good": "SMART says the disks are healthy, so a driver, the cable or the controller is more likely than the disk itself.",
+        "unknown": "The disks' SMART state could not be read, so the disk itself cannot be ruled out."
+      },
+      "hint": {
+        "admin": "To name the driver: run PC Scanner as administrator - there is a minidump, but it can only be read with Administrator rights.",
+        "dumpsOff": "To name the driver next time: turn memory dumps on - see the card \"Memory dumps are turned off\" in this section.",
+        "noDump": "To name the driver, a minidump is needed: Windows saves one at a blue screen when memory dumps are on, and PC Scanner reads it when run as administrator."
+      },
+      "short": {
+        "hardware": "looks like hardware",
+        "disk": "probably the disk",
+        "storage": "looks like the disk or its connection",
+        "memory": "looks like memory or a driver",
+        "driver": "looks like a driver"
+      }
+    },
+    "culprit": {
+      "found": "Likely cause: {driver} - {kind}.",
+      "short": "likely {driver}",
+      "repeat": "The same driver is named in {same} of the {total} newest dumps.",
+      "none": "The driver could not be determined: {reason}.",
+      "noneShort": "cause not determined"
+    },
+    "culpritReason": {
+      "denied": "Windows refused access to the minidump",
+      "noDump": "Windows kept no minidump of this crash",
+      "noMatch": "the minidumps on this PC belong to other crashes",
+      "noAccess": "reading a minidump needs Administrator rights - run PC Scanner as administrator",
+      "format": "the minidump has a format PC Scanner does not know",
+      "broken": "the minidump is damaged or incomplete",
+      "tooLarge": "the dump file is too large for a minidump",
+      "code": "this stop code does not point to one driver",
+      "notInModule": "the crash address belongs to no loaded driver",
+      "hardware": "this stop code points to a hardware error (processor, memory, power), not to a driver"
+    },
+    "driverKind": {
+      "nvidia": "looks like the NVIDIA graphics card driver",
+      "amd": "looks like the AMD graphics card driver",
+      "intelGpu": "looks like the Intel graphics driver",
+      "graphics": "the Windows graphics system; most often the graphics card driver is behind it",
+      "kernel": "the Windows kernel itself; the real cause is often another driver or faulty memory",
+      "wifi": "looks like the Wi-Fi adapter driver",
+      "ethernet": "looks like the network card driver",
+      "network": "the Windows network system; often a network card driver, a VPN or an antivirus is behind it",
+      "storage": "looks like the disk / storage controller driver",
+      "filesystem": "the Windows file system; check the disk",
+      "defender": "Microsoft Defender",
+      "filter": "a file system filter; often an antivirus, backup or cloud sync program is behind it",
+      "usb": "looks like a USB driver (a USB device or its controller)",
+      "audio": "looks like the sound driver",
+      "bluetooth": "looks like the Bluetooth driver",
+      "anticheat": "looks like the anti-cheat driver of a game",
+      "other": "a third-party driver; update or remove the device or program that installed it"
+    },
+    "shutdownBsodNote": "{count} more shutdown(s) were blue screens: they are shown on the \"Blue screens\" card and not counted here again.",
+    "dumpMode": {
+      "m0": "off",
+      "m1": "complete memory dump",
+      "m2": "kernel memory dump",
+      "m3": "small memory dump (minidump)",
+      "m7": "automatic memory dump",
+      "unknown": "unknown"
+    },
+    "dumpFolder": {
+      "yes": "exists",
+      "no": "not created yet - Windows creates it at the first dump"
+    },
     "part": {
+      "dumpConfig": "the memory dump setting",
       "crashes": "program crashes in the Application log",
       "events": "the System event log",
       "dumps": "crash dump files"
     }
   },
   "hw": {
+    "rwErrorsUnknownElevated": "not read",
+    "notMeasured": "not measured",
     "part": {
       "whea": "WHEA hardware errors",
       "disk": "disk errors in the event log",
@@ -4310,12 +5378,177 @@
       "display": "graphics adapters and monitors",
       "usb": "USB devices"
     },
+    "smart": {
+      "Healthy": "healthy",
+      "Unhealthy": "reports a problem",
+      "Unknown": "unknown"
+    },
+    "rwErrorsUnknown": "not readable (usually needs Administrator)",
+    "diskExternalNote": "{disks}: a USB / external disk (or memory card) - its errors, often from unplugging it, do not count against this PC's own disks.",
+    "diskPhantomNote": "{disks}: not among this PC's disks - most likely a removed USB disk, a card reader or a virtual disk; it does not count against the disks here.",
     "diskUnknown": "not named in the events",
     "never": "never",
+    "clockIdle": "Right now the CPU is almost idle ({load} % load), so its lower clock ({mhz} of {base} MHz) is power saving, not a limit.",
+    "clockLoaded": "Right now: {mhz} MHz at {load} % load (base {base} MHz).",
+    "heldNote": "The firmware did keep the CPU at a fixed limit for about {hours} h while the PC was on (latest report {last}): a firmware or charger setting, not heat - a restart often clears it.",
+    "wakesUnknown": "When Windows started or woke could not be read, so the limit reports could not be told apart from sleep and were not counted.",
     "clockUnknown": "The CPU clock could not be measured now, so only the event log was used.",
     "eventsUnknown": "The event log could not be read, so only the CPU clock measured now was used."
   },
+  "guardian": {
+    "worse": "Worse than before:",
+    "diskUnnamed": "a disk",
+    "emergency": {
+      "diskFull": { "title": "Drive {drive} is almost full", "text": "Only {free} GB free of {size} GB. Windows and programs may stop working: free up space now." },
+      "diskRisk": { "title": "A disk may fail soon: {name}", "text": "Windows reports: {reasons}. Back up your important files now - do not wait. A repair cannot save a failing disk." },
+      "overheat": { "title": "Disk too hot: {name}", "text": "{name} reports {temperature} °C. Let the PC cool down and check that its vents are free." },
+      "device":   { "title": "Device problem: {name}", "text": "Windows reports error code {code} for this device. It may not work until its driver is fixed." },
+      "hardware": { "title": "Hardware errors reported", "text": "Windows logged {count} hardware error(s) in the last {hours} h ({fatal} fatal). Save your work; if it happens again, have the PC checked." },
+      "diskLow":  { "title": "Drive {drive} is filling up", "text": "{free} GB free of {size} GB ({percent} %). Nothing fails yet: free up some space before it runs short." },
+      "diskEarly": { "title": "Early sign of disk trouble: {name}", "text": "Windows reports: {reasons}. The disk still works, but this is how failures start: back up your important files soon." },
+      "warm":     { "title": "Disk running hot: {name}", "text": "{name} reports {temperature} °C (its limit: {limit} °C). Check that the vents are free and the fans turn." },
+      "trendSpace": { "title": "Drive {name} is filling up fast", "text": "Free space went from {from} GB to {to} GB. At this pace it runs out in about {days} day(s): free up space or move files now." },
+      "trendSectors": { "title": "Disk getting worse: {name}", "text": "Its bad sectors grew from {from} to {to}. A disk that keeps losing sectors is heading for a failure: back up your important files soon." },
+      "trendTemperature": { "title": "Disk getting hotter: {name}", "text": "Even at rest it now runs at {to} °C (it was {from} °C). The cooling is getting worse: clean the vents, check the fans." }
+    },
+    "daily": {
+      "driverUpdates": { "title": "Driver updates available: {count}", "text": "Windows Update offers {count} driver update(s). Information only: nothing is installed by itself." },
+      "store":         { "title": "Windows component store damaged", "text": "Component store: {state}. Updates may fail; open PC Scanner to see what helps." },
+      "storeDeadEnd":  { "title": "Component store dead end", "text": "Component store: {state}, and the standard online repair cannot get its files. Open PC Scanner: it can repair from a Windows ISO you choose." },
+      "batteryWorn": { "title": "Battery wearing out: {wear} % lost", "text": "It now holds {full} Wh of the {design} Wh it was made for. Not urgent: plan a replacement if it runs too short." },
+      "batteryOld":  { "title": "Battery worn out: {wear} % lost", "text": "It holds only {full} Wh of {design} Wh and may shut the PC down without warning. Keep the PC plugged in for important work and plan a replacement." }
+    },
+    "weekly": {
+      "clear": { "title": "Weekly check-in", "text": "Nothing urgent this week. The guardian keeps watching." },
+      "open":  { "title": "Weekly check-in", "text": "Nothing urgent this week; {open} thing(s) to look at when it suits you." }
+    },
+    "reassurance": {
+      "clear":      { "title": "All good", "text": "Disks, devices and hardware were checked at {time}: nothing urgent." },
+      "notChecked": { "title": "Not everything was checked", "text": "Nothing urgent was found, but not checked: {reasons}. No 'all good' without it." }
+    },
+    "tray": {
+      "red": "Urgent: {count} problem(s)",
+      "attention": "To look at: {count}",
+      "notYet": "Not checked yet",
+      "notChecked": "Not checked: {sources}",
+      "green": "All good (checked at {time})",
+      "menu": {
+        "openReport": "Open the latest report",
+        "mute": "Mute this finding",
+        "settings": "Settings",
+        "reassurance": "\"All good\" messages",
+        "settingsFile": "Open the settings file",
+        "exit": "Exit"
+      }
+    },
+    "action": {
+      "backup": "BACK UP YOUR FILES NOW. The guardian does not back up anything itself: Windows' own backup does it.",
+      "freeSpace": "Free up space: PC Scanner's \"Free up disk space\" shows what it can clean and asks first.",
+      "freeSpaceOther": "Free up space on this drive: move or delete files you no longer need (PC Scanner's cleanup works on the Windows drive only).",
+      "drivers": "Look at the driver updates in PC Scanner's Drivers step (nothing is installed by itself).",
+      "repair": "Repair the component store with PC Scanner's \"Repair Windows system files\".",
+      "repairIso": "Repair from a Windows ISO with PC Scanner (it makes a restore point first).",
+      "cooling": "Clean the vents and fans, keep them free, and do not run it on a soft surface.",
+      "battery": "Plan a battery replacement.",
+      "device": "Update or reinstall this device's driver (Device Manager, or the maker's site).",
+      "hardware": "Save your work; if these errors come back, have the PC checked."
+    },
+    "trigger": {
+      "windowsBackup": "Open Windows Backup",
+      "freeDiskSpace": "Free up disk space",
+      "drivers": "Open driver updates",
+      "repairSystem": "Repair system files",
+      "repairFromIso": "Repair from an ISO"
+    },
+    "open": {
+      "title": "The guardian recommends",
+      "freeDiskSpace": "A drive is running out of space. Open \"Free up disk space\"? It measures what can be cleaned and asks you before deleting anything.",
+      "repairSystem": "Windows' component store is damaged. Open \"Repair Windows system files\"? It shows its steps and asks you before it starts.",
+      "repairFromIso": "The component store cannot be repaired online. Open \"Repair from a Windows ISO\"? You choose the ISO; a restore point is made first, and it asks you before it starts.",
+      "drivers": "Driver updates are available. They are shown in the Drivers step after a scan of this PC: tick \"I have the owner's permission to scan this device\", press \"Scan\", then \"Check driver updates\". Nothing is installed without your choice.",
+      "permission": "First tick \"I have the owner's permission to scan this device\": the tool opens then.",
+      "confirm": "Open {tool}"
+    },
+    "reason": {
+      "unhealthy": "the disk's own health check failed",
+      "warning": "the disk's health check warns",
+      "predictive": "failure predicted",
+      "smartPredict": "SMART predicts a failure",
+      "wear": "wear close to its end",
+      "wearEnd": "worn out",
+      "pending": "sectors waiting to be reallocated",
+      "sectors": "reallocated / unreadable sectors",
+      "wearEarly": "wear past its early warning"
+    },
+    "source": {
+      "diskSpace": "free space",
+      "diskHealth": "disk health",
+      "temperature": "temperature",
+      "devices": "devices",
+      "hardware": "hardware errors",
+      "wear": "SSD wear",
+      "smart": "SMART sectors",
+      "battery": "battery",
+      "store": "component store",
+      "driverUpdates": "driver updates"
+    }
+  },
+  "driverStep": {
+    "title": "Drivers",
+    "idle": "A separate step, not part of the scan: asks the official Windows Update which driver updates it offers (can take up to a minute). Information only, no health points. Free.",
+    "running": "Asking Windows Update which driver updates it offers...",
+    "progress": "Windows Update is searching: {seconds} s (at most {limit} s)",
+    "found": "Windows Update offers {count} driver update(s): information only, no health points. Each one can be installed with its own button below (a restore point is made first).",
+    "none": "Windows Update offers no driver update for this PC.",
+    "notChecked": "Not checked: Windows Update could not be asked (offline, service off, error or no answer in time). That is not a problem of this PC.",
+    "timeout": "Windows Update did not answer in time.",
+    "check": "Check driver updates",
+    "checking": "Checking...",
+    "checkAgain": "Check again",
+    "checkTip": "Asks the official Windows Update only. Nothing is downloaded or installed by this button."
+  },
+  "drvUpd": {
+    "label": "Driver update available",
+    "unknown": "not known",
+    "unknownDevice": "device not named",
+    "vendorNote": "PC Scanner only shows what the official Windows Update offers and does not manage vendor apps (e.g. NVIDIA App); if such an app cannot connect, that is not a problem PC Scanner found.",
+    "next": {
+      "home": "If you want it: Settings > Windows Update > Advanced options > Optional updates > Driver updates.",
+      "work": "On a work PC drivers are often managed by IT (WSUS / Intune): ask IT before installing it."
+    },
+    "install": {
+      "result": {
+        "done": "Installed {count} of {total} driver update(s): {installed}. Windows Update confirmed each install.",
+        "partial": "Installed {count} of {total} driver update(s): {installed}. Not installed: {failed}.",
+        "nothing": "No driver update was installed ({failedCount} of {total} not installed): {failed}.",
+        "unknown": "Not confirmed: {failed}. The install broke off at a point where Windows may still finish it, so PC Scanner cannot say that nothing changed."
+      },
+      "nothingChanged": "Nothing was changed: the drivers stay as they were, and the updates stay in the list.",
+      "left": "Still offered by Windows Update after the re-check ({leftCount}): {left}.",
+      "leftUnknown": "Windows Update could not be asked again after the install, so it is not known which updates are still in the list.",
+      "reboot": "Windows needs a restart to finish the driver install. PC Scanner does not restart the PC: restart it when it suits you.",
+      "rollback": "If something is wrong after it, you can go back with the restore point PC Scanner made before the install (Undo changes or System Restore).",
+      "rolledBack": "The device reported an error after the new driver, so it was taken back automatically - the device has the driver it had: {rolledBack}.",
+      "worse": "After the new driver the device reported an error (or disappeared), and the driver could not be taken back by itself: {worse}. Go back with the restore point (Undo changes).",
+      "notReady": "The safe driver installation is switched off in this version. Nothing was installed or changed.",
+      "notReadyNote": "The free scan keeps showing which drivers can be updated. The safe install - restore point, install, device check and automatic roll-back - comes with an update of PC Scanner."
+    }
+  },
   "drv": {
+    "offer": {
+      "notRun": "To look for a driver from Windows Update, use {tool:findDeviceDriver} or the Drivers block.",
+      "running": "Windows Update is being asked for a driver now (the Drivers block).",
+      "found": "Windows Update offers a driver for it: {name}, {version}{generic}.{install}",
+      "foundMany": "Windows Update offers {count} drivers for it; the newest: {name}, {version}{generic}.{install}",
+      "foundChoose": "Windows Update offers {count} drivers for it; which one is newest is not known - choose one when installing.{install}",
+      "generic": " (a generic driver)",
+      "install": " To install it (a restore point first): {tool:installDeviceDriver}.",
+      "genericOnly": " PC Scanner installs only a driver made for this exact device, not a generic one: install the driver from the device's or the PC's maker.",
+      "displayOnly": " PC Scanner installs a graphics driver only when the adapter fails with code 43 or 28.",
+      "none": "Windows Update has no driver for it: install the driver from the device's or the PC's maker.",
+      "unknown": "Whether Windows Update has a driver for it is not known: Windows Update could not be asked.",
+      "devicesUnknown": "Windows Update was asked, but which devices its drivers are for could not be read."
+    },
     "classUnknown": "unknown type (no driver)",
     "class": {
       "Display": "Display adapter (graphics)",
@@ -4372,6 +5605,11 @@
     }
   },
   "stop": {
+    "x7A": "Windows could not read part of its memory back from the disk (the page file). Often a failing disk, a loose cable or a disk controller problem",
+    "x77": "Windows could not read a part of its own memory back from the disk. Often a failing disk or a disk controller problem",
+    "x24": "The NTFS file system ran into a problem it could not handle. Often a damaged file system or a failing disk",
+    "xED": "Windows could not mount the drive it starts from. Often a damaged file system, a failing disk or a disk controller setting",
+    "x9C": "The processor reported an error it could not fix. Hardware: the processor, memory, overheating or the power supply",
     "x19": "memory used by a driver got corrupted - faulty driver or RAM",
     "x1A": "a memory management error - often faulty RAM, sometimes a driver",
     "x1E": "a driver or Windows component crashed",
@@ -4395,6 +5633,13 @@
     "unknownName": "name not in the list"
   },
   "enc": {
+    "percentUnknownElevated": "unknown",
+    "percentValue": "{n}%",
+    "percentUnknown": "unknown without Administrator rights",
+    "unreadable": {
+      "protectorsElevated": "The drive is encrypted but not protected, and the number of key protectors could not be read, so \"suspended\" cannot be told from \"waiting for activation\".",
+      "protectors": "The drive is encrypted but not protected, and the number of key protectors could not be read, so \"suspended\" and \"waiting for activation\" cannot be told apart. Run PC Scanner as administrator."
+    },
     "home": "Windows Home",
     "part": {
       "state": "drive encryption"
@@ -4423,8 +5668,17 @@
     }
   },
   "sys": {
+    "deadEnd": {
+      "noUpdates": "no failed install with this code"
+    },
+    "build": {
+      "noneFound": "none found",
+      "editionKnown": "a known edition"
+    },
+    "unreadable": "Windows returned a component store state PC Scanner does not know.",
     "part": {
-      "store": "the Windows component store"
+      "store": "the Windows component store",
+      "build": "the check for a modified Windows build"
     },
     "state": {
       "Healthy": "healthy",
@@ -4471,6 +5725,8 @@
     }
   },
   "perf": {
+    "partialElevated": " (not every file could be read)",
+    "lowMemoryUnknown": "not readable",
     "none": "none",
     "fastOn": "Fast Startup is on here, so \"Shut down\" does not reset this counter and the uptime can be misleading; only \"Restart\" really starts Windows fresh.",
     "fastOff": "Fast Startup is not active here, so \"Shut down\" and \"Restart\" both start Windows fresh.",
@@ -4494,9 +5750,14 @@
     }
   },
   "aud": {
+    "volumeValue": "{n}%",
+    "volumeUnknown": "unknown",
+    "unreadable": {
+      "services": "The state of the audio services could not be read."
+    },
     "none": "none",
     "muted": "muted",
-    "volumeZero": "volume 0",
+    "volumeZero": "at volume 0",
     "cameraDisabled": "disabled in Device Manager",
     "cameraError": "driver error (code {code})",
     "state": {
@@ -4516,6 +5777,7 @@
       "policy": "blocked by company policy"
     },
     "part": {
+      "services": "the audio services",
       "devices": "the audio devices",
       "camera": "the cameras",
       "privacy": "the camera / microphone privacy settings"
@@ -4543,6 +5805,7 @@
       "msi": "MSI installation (updates from Windows Update / IT)"
     },
     "teams": {
+      "withVersion": "{name} (version {version})",
       "new": "New Teams",
       "classic": "Classic Teams",
       "both": "New and classic Teams",
@@ -4558,6 +5821,13 @@
     }
   },
   "sec": {
+    "fw": {
+      "noOther": "No other active firewall in Windows Security.",
+      "otherUnknown": "Whether another firewall is active could not be checked."
+    },
+    "unreadable": {
+      "lock": "No lock setting was found, and the sleep setting could not be read, so a lock on wake cannot be ruled out."
+    },
     "none": "none",
     "fwProfile": {
       "Domain": "Domain",
@@ -4621,6 +5891,7 @@
     },
     "branchUnknown": "not recorded",
     "req": {
+      "tpmUnknownElevated": "TPM 2.0 (could not be read)",
       "tpm": "TPM 2.0",
       "tpmUnknown": "TPM 2.0 (not readable - run as Administrator)",
       "uefi": "UEFI / Secure Boot (PC starts in legacy BIOS mode)",
@@ -4638,6 +5909,10 @@
     }
   },
   "usr": {
+    "sizeUnknownElevated": "size unknown: access to the folders was refused",
+    "sizeValue": "{n} GB",
+    "sizeAtLeast": "at least {n} GB",
+    "sizeUnknown": "size unknown without Administrator rights",
     "part": {
       "temp": "temporary profile",
       "password": "domain password expiry",
@@ -4692,6 +5967,7 @@
     }
   },
   "srch": {
+    "minutesUnknown": "a few",
     "state": {
       "running": "running",
       "stopped": "stopped"
@@ -4708,6 +5984,7 @@
       "firefox": "Mozilla Firefox",
       "brave": "Brave",
       "opera": "Opera",
+      "operagx": "Opera GX",
       "ie": "Internet Explorer",
       "other": "another browser"
     },
@@ -4725,11 +6002,27 @@
     "button": "Update",
     "later": "Not now",
     "downloading": "Downloading the update... {percent}%",
-    "restarting": "Downloaded. PC Scanner closes, puts the new version in its folder and starts again.",
+    "restarting": "Downloaded and checked. PC Scanner closes, puts the new version in its folder and starts again.",
     "failed": "The update could not be downloaded. PC Scanner works as before; try again later.",
-    "busy": "Wait for the scan or fix to finish, then press Update."
+    "busy": "Wait for the scan or fix to finish, then press Update.",
+    "notesTitle": "What's new:",
+    "checkButton": "Check for updates",
+    "checking": "Asking GitHub for the latest version...",
+    "upToDate": "You have the latest version ({current}).",
+    "checkNewer": "Version {version} is available: see the bar at the top of the window.",
+    "checkFailed": "Could not check now (no connection to GitHub?). PC Scanner works as before; try again later.",
+    "checkOff": "Update checks are switched off for this copy of PC Scanner.",
+    "hashMismatch": "The downloaded file does not match the release's SHA-256 checksum. The update was stopped; nothing was changed.",
+    "noHash": "This release gives no SHA-256 checksum, so it cannot be checked. It was not installed; nothing was changed.",
+    "badSignature": "The update has no valid digital signature. It was stopped; nothing was changed.",
+    "rolledBack": "Version {version} did not start, so PC Scanner put back the version you had ({current}). Nothing else was changed.",
+    "wrongSigner": "The update is signed, but not by the PC Scanner author's certificate. It was stopped; nothing was changed.",
+    "installedPage": "PC Scanner is installed (Program Files): the new version comes with its new installer. Its download page was opened in your browser - run the installer from there.",
+    "installedPageFailed": "The download page could not be opened. Open it yourself: {url}",
+    "needsAdmin": "PC Scanner is installed (Program Files): it is updated only with Administrator rights. Start PC Scanner with them (accept the UAC prompt), then press Update again. Nothing was changed."
   },
   "report": {
+    "ackNote": "Accepted by the user as an intended setting on this PC (the check rates it: {severity}).",
     "space": "What's using space",
     "pageTitle": "PC Scanner report – {pc} – {date}",
     "title": "PC Scanner report",

@@ -18,6 +18,24 @@
             </StackPanel>
         </StackPanel>
 
+        <!-- "Check for updates" (Invoke-ManualUpdateCheck, src\update\Update.ps1): asks GitHub now; a newer version shows
+             the banner in the main window. The line below says how it went (Set-UpdateCheckStatus) -->
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+            <Button x:Name="CheckUpdatesButton" Padding="10,4">
+                <TextBlock Text="{DynamicResource update.checkButton}"/>
+            </Button>
+        </StackPanel>
+        <TextBlock x:Name="UpdateStatus" Visibility="Collapsed" Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12"
+                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+        <!-- "Start without the UAC prompt" (src\setup\ElevatedTask.ps1, 1.2 item 3c): only for an installed copy started
+             with this account's own Administrator rights; off by default; the line below says what it did -->
+        <CheckBox x:Name="NoPromptCheck" Visibility="Collapsed" Margin="0,14,0,0">
+            <TextBlock Text="{DynamicResource about.noPrompt.label}" TextWrapping="Wrap"/>
+        </CheckBox>
+        <TextBlock x:Name="NoPromptNote" Visibility="Collapsed" Margin="22,4,0,0" TextWrapping="Wrap" FontSize="12"
+                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+
         <TextBlock Text="{DynamicResource about.tagline}" Margin="0,16,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
         <TextBlock Text="{DynamicResource about.author}" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
 

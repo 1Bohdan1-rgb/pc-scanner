@@ -12,14 +12,16 @@
                              "source": "Leaves ~20% of rated write endurance to plan a replacement." },
     "minDataDriveGB":      { "value": 8, "description": "A fixed drive (other than the Windows drive) smaller than this many GB is not judged by the free-space rules (shown as Info).",
                              "source": "OEM tool and old boot partitions are a few GB; real data drives are much larger." },
-    "temperatureWarningC": { "value": 70, "description": "Disk temperature above this many degrees Celsius = Warning.",
+    "maxPowerOnHours":     { "value": 175000, "description": "A disk that reports more power-on hours than this (about 20 years) - or a negative number - is shown as \"unknown: SMART data not reliable\" instead of the number.",
+                             "source": "175 000 hours is 20 years of running day and night, older than any SSD and most hard disks in use. Some disks and USB adapters report garbage (e.g. 4 294 967 295) in this SMART field." },
+    "temperatureWarningC": { "value": 70, "description": "Disk temperature above this many degrees Celsius at the moment of the scan = Info (one reading; wear above wearWarningPercent stays a Warning).",
                              "source": "NVMe SSDs normally run 40-70 C under load and throttle around 70-80 C (vendor specs)." }
   },
 
   "battery": {
     "warningHealthPercent":  { "value": 70, "description": "Battery health (full charge / design capacity) below this % = Warning.",
                                "source": "Noticeably shorter runtime; many vendors consider < 70-80% worn." },
-    "criticalHealthPercent": { "value": 50, "description": "Battery health below this % = Critical.",
+    "criticalHealthPercent": { "value": 50, "description": "Battery health below this % = badly worn (Warning with a stronger text; never Critical).",
                                "source": "Half the original runtime; laptop may switch off before 0% - time to replace." }
   },
 
@@ -60,8 +62,8 @@
                                   "source": "Technical limit, not a rating." },
     "dnsTimeoutMs":             { "value": 4000,  "description": "Longest wait for the DNS test in ms.",
                                   "source": "Technical limit, not a rating." },
-    "checkTimeoutMs":           { "value": 10000, "description": "The whole network check is stopped after this many ms.",
-                                  "source": "Technical limit, not a rating." }
+    "checkTimeoutMs":           { "value": 20000, "description": "The whole network check is stopped after this many ms (then shown as \"Not checked\").",
+                                  "source": "Technical limit, not a rating. On a healthy network the check takes 6-8 s; with slow DNS or a cold start 10 s was not enough, and the card turned \"Not checked\" exactly when the network was the problem." }
   },
 
   "time": {
@@ -72,7 +74,7 @@
   },
 
   "stability": {
-    "periodDays":           { "value": 30, "description": "How many days back blue screens, unexpected shutdowns and crash dumps are checked (Quick and Full scan).",
+    "periodDays":           { "value": 30, "description": "How many days back blue screens, unexpected shutdowns and crash dumps are checked.",
                               "source": "One month shows a pattern; older events are usually already fixed." },
     "bsodRecentDays":       { "value": 7,  "description": "Any blue screen within this many days = Critical.",
                               "source": "A crash this week is an active problem." },
@@ -80,6 +82,10 @@
                               "source": "One old crash can be a one-off; repeated crashes point to a driver or hardware fault." },
     "shutdownWarningCount": { "value": 3,  "description": "This many unexpected shutdowns or more within the period = Warning; fewer = Info.",
                               "source": "1-2 are often the user holding the power button on a frozen PC; 3+ suggests power, heat or crash problems." },
+    "shutdownMergeMinutes": { "value": 2,  "description": "Kernel-Power 41 and EventLog 6008 events this many minutes apart or less count as ONE unexpected shutdown.",
+                              "source": "Windows writes both at the next start for the same shutdown, usually in the same second: counted one by one, every shutdown counted twice." },
+    "bsodMatchMinutes":     { "value": 30, "description": "A Kernel-Power 41 (with or without a stop code) and a BugCheck 1001 this many minutes apart or less are ONE blue screen. Each 1001 belongs to one shutdown only, so two blue screens of a restart loop stay two.",
+                              "source": "Event 1001 is written only after the memory dump has been saved at the next start; on a slow hard disk with a large dump that takes well over 5 minutes, and one blue screen was counted twice (= Critical)." },
     "crashDays":            { "value": 7,  "description": "Program crashes (Application Error events) from the last this many days are counted.",
                               "source": "One working week: shows what crashes now, before you even talk to the user." },
     "crashWarningCount":    { "value": 5,  "description": "One program crashing this many times or more within crashDays = Warning; fewer = Info.",
@@ -88,15 +94,30 @@
 
   "drivers": {
     "maxDeviceCards": { "value": 10, "description": "At most this many problem-device cards are shown (the rest is logged).",
-                        "source": "Display limit, not a rating." }
+                        "source": "Display limit, not a rating." },
+    "maxCriticalCards": { "value": 2, "description": "At most this many problem-device cards are Critical; further display / storage / network devices are shown as Warning.",
+                        "source": "Two broken key devices already put the PC deep into the red; more of them say the same thing again, and must not push a working PC to the bottom of the score." },
+    "maxWarningCards":  { "value": 3, "description": "At most this many problem-device cards are Warning (including Critical ones over maxCriticalCards); further ones are shown as Info. Together the drivers take at most 2 x 15 + 3 x 4 = 42 points.",
+                        "source": "A few dead devices (an old printer driver, a missing card reader) are worth fixing, but ten of them are not ten times worse for the PC." }
+  },
+
+  "driverUpdates": {
+    "searchTimeoutMs": { "value": 90000, "description": "How long the Drivers step (\"Check driver updates\" after the scan, not part of it) waits for Windows Update to say which driver updates it offers. Longer = the card says \"Not checked\" (not a problem). Driver updates are Info only: they never cost health points.",
+                         "source": "An online Windows Update search usually answers in 5-30 s; a slow link or a busy update service can take a minute. Labels and texts of these cards: driverUpdateTexts." },
+    "maxCards":        { "value": 10, "description": "At most this many driver update cards (Info) are shown; the rest is listed on one more Info card.",
+                         "source": "Display limit, not a rating." },
+    "installTimeoutMs": { "value": 1800000, "description": "Installing ONE driver update (download + install through Windows Update, only when the person chose it): longer = that step fails and the report says its end is not known (Windows may still finish it).",
+                         "source": "A graphics driver package is often 500 MB - 1 GB: on a slow link the download alone takes many minutes; 30 minutes leaves room without waiting for ever." }
   },
 
   "performance": {
     "uptimeWarningDays":   { "value": 7,    "description": "Not restarted for more than this many days = Warning.",
                              "source": "Many \"slow PC\" tickets are solved by a restart; updates and drivers also need one regularly." },
+    "lowMemoryEventDays":  { "value": 7,    "description": "High memory use at the moment of the scan is Info only (one measurement); a Warning when Windows itself reported running low on memory (Resource-Exhaustion-Detector 2004) within this many days.",
+                             "source": "One reading during a scan says nothing about the rest of the day (a big program may just be open). Windows' own low-memory report is the repeated, real sign; a week covers a normal working rhythm." },
     "ramWarningPercent":   { "value": 85,   "description": "Memory in use above this % at the moment of the scan = Warning.",
                              "source": "Above ~85 % Windows starts moving memory to the page file and programs slow down." },
-    "ramCriticalPercent":  { "value": 95,   "description": "Memory in use above this % = Critical.",
+    "ramCriticalPercent":  { "value": 95,   "description": "Memory in use above this % = memory full (Warning with a stronger text; never Critical: one measurement during the scan).",
                              "source": "Almost no free memory: programs freeze or close." },
     "cpuWarningPercent":   { "value": 85,   "description": "Average CPU use over the sample above this % = Warning.",
                              "source": "A PC that stays above ~85 % without the user doing anything heavy feels slow." },
@@ -132,6 +153,8 @@
   },
 
   "search": {
+    "startGraceMinutes": { "value": 10, "description": "Windows Search not running yet while Windows started less than this many minutes ago (and the service starts automatically) = Info: it is still starting, not stopped.",
+                           "source": "Windows Search starts delayed: about two minutes after sign-in, later on a slow PC or while updates install. Ten minutes covers that without hiding a service that really stays stopped." },
     "indexWarningGB": { "value": 20, "description": "A Windows Search index database larger than this many GB = Warning (offers \"Rebuild Windows Search index\").",
                         "source": "A normal index is a few hundred MB to a few GB; tens of GB is the known 'Windows.edb grows huge' problem (often with large Outlook mailboxes) that a rebuild fixes." },
     "errorDays":      { "value": 7, "description": "Windows Search errors in the Application log within this many days are counted on the Windows Search card (Info).",
@@ -145,7 +168,11 @@
 
   "printers": {
     "stuckJobMinutes": { "value": 60, "description": "A print job waiting longer than this many minutes (or with an error status) = Warning.",
-                         "source": "A normal job prints within minutes; one still waiting after an hour blocks every job behind it." }
+                         "source": "A normal job prints within minutes; one still waiting after an hour blocks every job behind it." },
+    "offlineWarningHome": { "value": 0, "description": "Home profile: the default printer only offline (switched off, not connected, not reachable; its driver installed) = 0: Info, no points, may be 'my setting'; 1: Warning. A printer in an error state (paper jam, no toner ...), a stopped Print Spooler and stuck jobs are judged as before.",
+                            "source": "Calibrated from a real user: a home printer that is switched off between uses is not a fault, and a warning for it is a false alarm." },
+    "offlineWarningWork": { "value": 0, "description": "Work profile: the same for an office PC (0 = Info, 1 = Warning).",
+                            "source": "Also in the office an offline printer is usually just switched off or out of reach; a document that waits for it is still a Warning (stuck jobs)." }
   },
 
   "repair": {
@@ -182,20 +209,36 @@
   },
 
   "hardware": {
-    "recentDays":               { "value": 7, "description": "A WHEA hardware error, or a disk bad block / paging error / file system damage event, within this many days = Critical (older ones = Warning). The period itself is stability.periodDays.",
+    "recentDays":               { "value": 7, "description": "A disk bad block / file system damage event within this many days = Critical (older ones = Warning). Also the window for repeated WHEA corrected errors (wheaRepeatDays, wheaFloodDays). The period itself is stability.periodDays.",
                                   "source": "Same as a recent blue screen (stability.bsodRecentDays): an error this week is a part that is still failing, not a one-off that was already fixed." },
-    "diskErrorCriticalCount":   { "value": 10, "description": "This many disk / NTFS error and warning events (disk 7, 11, 51, 153; Ntfs 55, 98) or more within the period = Critical, even when none is recent.",
-                                  "source": "One or two retried requests (disk 153) happen after sleep or with a loose USB disk; ten in a month is a pattern that usually comes before SMART reports the disk as failing." },
-    "throttleEventSeconds":     { "value": 600, "description": "A Kernel-Processor-Power 37 report (firmware limited the CPU) of this many seconds or more counts as a long limit = Warning. Shorter reports are not a problem.",
-                                  "source": "Many laptops write event 37 at every start-up with the 1-2 minutes of the boot; ten minutes or more means the CPU was held back during real work (heat, a weak charger or a firmware power limit)." },
+    "wheaBurstCount":           { "value": 5, "description": "This many CORRECTED WHEA errors (17, 19, 47) or more within wheaBurstHours = a burst: Warning. One or two corrected errors = Info only. A fatal error (18) is always Critical.",
+                                  "source": "Windows logs corrected errors routinely on healthy hardware (PCIe link retrains, a CPU cache bit fixed by ECC); one or two a week mean nothing. Five within a day is no longer routine." },
+    "wheaBurstHours":           { "value": 24, "description": "The window for a burst of corrected WHEA errors (wheaBurstCount), in hours.",
+                                  "source": "One day: long enough to catch errors spread over a working session, short enough not to add up unrelated one-offs." },
+    "wheaRepeatDays":           { "value": 3, "description": "Corrected WHEA errors on this many different days within recentDays = recurring: Warning.",
+                                  "source": "A one-off is one day; the same kind of error coming back on three days of a week is a pattern worth a look." },
+    "wheaFloodDays":            { "value": 3, "description": "A burst (wheaBurstCount corrected WHEA errors on one day) on this many different days within recentDays = a steady stream: Critical.",
+                                  "source": "Repeated bursts day after day are the classic sign of a part that is failing or overheating, usually shortly before WHEA_UNCORRECTABLE_ERROR blue screens." },
+    "diskErrorCriticalCount":   { "value": 10, "description": "This many disk / NTFS error INCIDENTS (see diskIncidentGapMinutes) with a bad block or file system damage in them (disk 7; Ntfs 55, 98) or more within the period = Critical, even when none is recent. Incidents of paging errors (51), retried requests (153) or controller errors (11) alone never count.",
+                                  "source": "One or two retried requests (disk 153) happen after sleep or with a loose USB disk; ten separate incidents in a month is a pattern that usually comes before SMART reports the disk as failing." },
+    "diskSeriousRecentCount":   { "value": 2, "description": "This many SEPARATE incidents with a bad block or file system damage (disk 7; Ntfs 55, 98) on this PC's own disks within recentDays = Critical. One such incident alone, while the disk itself (SMART) reports no problem, = Warning.",
+                                  "source": "One event in the log is not confirmed: a sudden power loss or an unplugged cable can write it once. The same damage coming back on another occasion within a week, or the disk itself reporting a problem, is a disk that is failing." },
+    "externalDiskWarningIncidents": { "value": 2, "description": "Disk errors only from a USB / external disk (or a disk no longer connected): this many incidents with more than paging / retry noise = Warning; fewer = Info. Never Critical: it is not this PC's own disk.",
+                                  "source": "USB sticks, SD cards and external drives write disk errors when they are pulled out without 'Safely remove'. One incident is that; repeated ones are worth checking the stick or its cable." },
+    "diskIncidentGapMinutes":   { "value": 10, "description": "Disk / NTFS events less than this many minutes apart count as one incident.",
+                                  "source": "One failure writes a burst of events (e.g. 219 paging errors in 9 seconds): counting each one would turn one incident into hundreds of 'errors'." },
+    "throttleEventSeconds":     { "value": 600, "description": "A Kernel-Processor-Power 37 report (firmware limited the CPU) with this many seconds or more of AWAKE time (time since the last start / wake before it; sleep and power-off do not count) = Info. The event says nothing about load, so it is never a Warning on its own.",
+                                  "source": "Many laptops write event 37 at every start-up with the 1-2 minutes of the boot. The event counts its seconds since the previous report, sleep included, so the raw number can be days on a healthy PC. While a limit stays, Windows writes one report a day; one in which the limit never changed (PpcChanges + TpcChanges + PccChanges = 0) is a firmware / power setting, not heat, and is shown on its own (dev PC 11.2026)." },
     "throttleLoadPercent":      { "value": 50, "description": "The CPU clock measured now is only judged when the CPU load is this many percent or more.",
                                   "source": "An idle CPU slows down on purpose to save power, so a low clock at low load means nothing." },
-    "throttleBelowBasePercent": { "value": 80, "description": "Under load, a CPU clock below this many percent of its base clock = throttled now (Warning on mains power, Info on battery).",
+    "throttleBelowBasePercent": { "value": 80, "description": "Under load, a CPU clock below this many percent of its base clock = throttled now (Warning on mains power, Info on battery). The only Warning of this card.",
                                   "source": "Under load a healthy CPU runs at or above its base clock (turbo). Below 80 % of base under load is the classic sign of heat or power throttling; on battery the power plan may do it on purpose." },
     "clockSampleSeconds":       { "value": 3, "description": "For how many seconds the CPU clock and load are measured (one sample per second).",
                                   "source": "Long enough to smooth out one busy second, short enough to keep the scan fast." },
     "biosWarningYears":         { "value": 3, "description": "A BIOS / UEFI released this many years ago or more = Warning on a Work PC, Info on a Home PC.",
-                                  "source": "Vendors fix firmware security holes (CPU microcode, Secure Boot revocations) and dock / USB-C problems in BIOS updates; three years without one usually means several missed fixes, or a model that is no longer supported." }
+                                  "source": "Vendors fix firmware security holes (CPU microcode, Secure Boot revocations) and dock / USB-C problems in BIOS updates; three years without one usually means several missed fixes, or a model that is no longer supported." },
+    "memoryTestRecentDays":     { "value": 30, "description": "A Windows Memory Diagnostic run with errors within this many days = Critical. An older failed run = Info only, with the advice to test again.",
+                                  "source": "The log keeps the last result for good, also after the faulty module was replaced or an overclock removed. A month covers the usual time from a failed test to the repair; older than that, the result may describe memory that is no longer in the PC." }
   },
 
   "hygiene": {
@@ -205,6 +248,281 @@
                                "source": "Auto-enrolment renews certificates weeks before they expire, so a certificate this close to its end is usually not being renewed; 30 days leaves time to ask IT before corporate Wi-Fi (802.1X) or VPN stop." },
     "certExpiredIgnoreDays": { "value": 90, "description": "A computer certificate that expired longer ago than this many days is ignored as a leftover; a more recent one = Warning.",
                                "source": "Windows keeps old certificates in the store. A certificate that was in use would have caused a ticket within one quarter." }
+  },
+
+  "vendorUtilities": {
+    "_comment": "Not numbers. services = vendor overclocking / utility services that are harmless when stopped, by their exact service name (not the display name, no wildcards): set to Automatic but stopped = Info, no health points, recommended action = startup to Manual. Add a service here only when it is known to be an optional extra - never a driver, security or Windows service. texts = what the card and the button say, in both languages. An empty services list ({ }) switches this off; a section that is missing or broken falls back to the built-in copy (logged).",
+    "services": {
+      "OCButtonService": { "name": "Gigabyte EasyTune", "description": "The OC button service that comes with Gigabyte EasyTune: automatic but stopped, or failing to start = Info.",
+                           "source": "User feedback for 1.2: it was flagged as a Warning on a healthy PC. It serves only EasyTune's one-press overclocking; Windows and other programs do not need it." }
+    },
+    "texts": {
+      "note":   { "en": "Vendor OC/utility (e.g. Gigabyte EasyTune), usually harmless - switch it on only if you use this feature",
+                  "uk": "Вендорська OC/утиліта (напр. Gigabyte EasyTune), зазвичай нешкідлива — вмикайте лише якщо користуєтесь цією функцією",
+                  "description": "'Why it matters' of the card (keep it to one line, up to 130 characters).",
+                  "source": "User feedback for 1.2: say what it is and that it is needed only by those who use the feature, not that something is broken." },
+      "action": { "en": "Set startup to Manual (clears the warning)",
+                  "uk": "Перевести автозапуск у Manual (прибирає попередження)",
+                  "description": "The recommended action: the title of the button that sets the service's startup to Manual.",
+                  "source": "User feedback for 1.2: starting an unused utility is the wrong advice. Manual keeps it installed and usable, and it is no longer reported." }
+    }
+  },
+
+  "driverUpdateTexts": {
+    "_comment": "Not numbers: the label, reasons and advice of the driver update cards, and the words of the opt-in driver install (buttons, confirmation, report notes, restart warning), in both languages (one line each, no { }). A driver update card appears only when the official Windows Update really offers one; it is always Info and never lowers the health score. Windows Update not reachable = \"Not checked\", never a problem. A text that is missing or not valid falls back to the built-in copy in src\\lang.",
+    "label":      { "en": "Driver update available",
+                    "uk": "Доступне оновлення драйвера",
+                    "description": "The label in front of the device name in the card's title.",
+                    "source": "Task for 1.2: say plainly what Windows Update offers, without calling the current driver bad." },
+    "why":        { "en": "Windows Update itself offers a newer driver for this device. Information only: nothing is broken, no health points lost.",
+                    "uk": "Сам Windows Update пропонує новіший драйвер для цього пристрою. Лише інформація: нічого не зламано, оцінку здоров’я не знижено.",
+                    "description": "'Why it matters' of a driver update card (keep it to one line, up to 130 characters).",
+                    "source": "Golden rule: never report a problem that is not there. An offered update is information, not a fault." },
+    "nextHome":   { "en": "If you want it: Settings > Windows Update > Advanced options > Optional updates > Driver updates.",
+                    "uk": "За бажанням: Параметри > Windows Update > Додаткові параметри > Необов’язкові оновлення > Оновлення драйверів.",
+                    "description": "What to do, Home profile: the first step on the card.",
+                    "source": "At home optional driver updates are installed from Windows Update by the user; PC Scanner does not install them (detection only)." },
+    "nextWork":   { "en": "On a work PC drivers are often managed by IT (WSUS / Intune): ask IT before installing it.",
+                    "uk": "На робочому ПК драйверами часто керує ІТ (WSUS / Intune): спитайте ІТ, перш ніж встановлювати.",
+                    "description": "What to do, Work profile: the first step on the card.",
+                    "source": "On managed PCs drivers are approved centrally; installing one by hand can conflict with the organisation's policy." },
+    "vendorNote": { "en": "PC Scanner only shows what the official Windows Update offers and does not manage vendor apps (e.g. NVIDIA App); if such an app cannot connect, that is not a problem PC Scanner found.",
+                    "uk": "PC Scanner лише показує, що пропонує офіційний Windows Update, і не керує вендорськими застосунками (напр. NVIDIA App); якщо такий застосунок не може підключитися — це не проблема, знайдена PC Scanner.",
+                    "description": "The honest note on every driver update card and in the report.",
+                    "source": "Task for 1.2: a vendor app's own connection error (e.g. NVIDIA App) is not something PC Scanner checks or reports." },
+    "notChecked": { "en": "Windows Update could not be asked (offline, service off or an error): not checked. That is not a problem of this PC.",
+                    "uk": "Windows Update не вдалося запитати (немає мережі, служба вимкнена чи помилка): не перевірено. Це не проблема цього ПК.",
+                    "description": "'Why it matters' of the \"Not checked\" card (keep it to one line, up to 130 characters).",
+                    "source": "Golden rule: unknown or unavailable = neutral \"Not checked\", never Critical." },
+    "installOneButton":      { "en": "Update driver",
+                    "uk": "Оновити драйвер",
+                    "description": "The button on a driver update card (installs that one update).",
+                    "source": "Task for 1.2 step 2: an explicit, opt-in choice per driver." },
+    "installAllButton":      { "en": "Update all drivers",
+                    "uk": "Оновити всі драйвери",
+                    "description": "The button that installs every offered driver update the person leaves ticked.",
+                    "source": "Task for 1.2 step 2: \"update all drivers\" as an explicit choice, with the list shown before anything runs." },
+    "installOneConfirm":     { "en": "First a restore point is created; without it nothing is installed. Then Windows Update installs only the driver update you leave ticked. After it PC Scanner checks that the device works; if it reports an error, the new driver is taken back to the one it had. PC Scanner never restarts the PC.",
+                    "uk": "Спершу створюється точка відновлення; без неї нічого не встановлюється. Потім Windows Update встановлює лише позначене оновлення драйвера. Після цього PC Scanner перевіряє, що пристрій працює; якщо він показує помилку, новий драйвер автоматично відкочується до попереднього. PC Scanner ніколи не перезавантажує ПК.",
+                    "description": "What the confirmation of one driver install says (the list of what will be installed is shown under it).",
+                    "source": "The person must know before the start what happens: only Windows Update, a restore point first, no restart by PC Scanner." },
+    "installAllConfirm":     { "en": "First a restore point is created; without it nothing is installed. Then Windows Update installs the driver updates you leave ticked, one after the other. After each, PC Scanner checks that its device works; if it reports an error, that driver is taken back to the one it had. PC Scanner never restarts the PC.",
+                    "uk": "Спершу створюється точка відновлення; без неї нічого не встановлюється. Потім Windows Update встановлює позначені оновлення драйверів одне за одним. Після кожного PC Scanner перевіряє, що його пристрій працює; якщо він показує помилку, цей драйвер автоматично відкочується до попереднього. PC Scanner ніколи не перезавантажує ПК.",
+                    "description": "What the confirmation of \"install all\" says (the list of what will be installed is shown under it).",
+                    "source": "The same promises as for one driver, for a list." },
+    "installOneNote":        { "en": "Free: the scan finds which drivers can be updated. PRO: the safe install with automatic roll-back. Drivers come only from the official Windows Update. If Windows asks for a restart, you are told; PC Scanner does not restart by itself.",
+                    "uk": "Безкоштовно: сканування знаходить, які драйвери можна оновити. PRO: безпечна установка з авто-відкатом. Драйвери — лише з офіційного Windows Update. Якщо Windows попросить перезавантаження, ви про це дізнаєтеся; PC Scanner сам не перезавантажує.",
+                    "description": "The warning line in the confirmation of one driver install.",
+                    "source": "Official source only, restore point required, restart only reported." },
+    "installAllNote":        { "en": "Drivers come only from the official Windows Update. A restore point is required first. Close anyway stops before the next driver, never in the middle of one.",
+                    "uk": "Драйвери — лише з офіційного Windows Update. Спершу обов’язкова точка відновлення. «Все одно закрити» зупиняє перед наступним драйвером, ніколи посеред нього.",
+                    "description": "The warning line in the confirmation of \"install all\".",
+                    "source": "Says where it can be stopped: between drivers, never in the middle of one." },
+    "installOneNoPoint":     { "en": "The driver was not installed: a restore point is required first, and none could be created. Nothing was changed.",
+                    "uk": "Драйвер не встановлено: спершу потрібна точка відновлення, а створити її не вдалося. Нічого не змінено.",
+                    "description": "Said when the required restore point could not be created (one driver): nothing is installed.",
+                    "source": "Golden rule for fixes: say plainly that nothing was changed, never pretend." },
+    "installAllNoPoint":     { "en": "No driver was installed: a restore point is required first, and none could be created. Nothing was changed.",
+                    "uk": "Жодного драйвера не встановлено: спершу потрібна точка відновлення, а створити її не вдалося. Нічого не змінено.",
+                    "description": "Said when the required restore point could not be created (\"install all\"): nothing is installed.",
+                    "source": "Golden rule for fixes: say plainly that nothing was changed, never pretend." },
+    "installNothingChanged": { "en": "Nothing was changed: the drivers stay as they were, and the updates stay in the list.",
+                    "uk": "Нічого не змінено: драйвери лишилися як були, а оновлення лишилися в списку.",
+                    "description": "Report note when no driver was installed and every failure is known.",
+                    "source": "Only when it is true: a step that broke off inside the install gets \"not confirmed\" instead." },
+    "installReboot":         { "en": "Windows needs a restart to finish the driver install. PC Scanner does not restart the PC: restart it when it suits you.",
+                    "uk": "Щоб завершити встановлення драйвера, Windows потрібне перезавантаження. PC Scanner сам ПК не перезавантажує: перезавантажте, коли вам зручно.",
+                    "description": "Report note when Windows Update asks for a restart after a driver install.",
+                    "source": "PC Scanner never restarts the PC by itself: the person decides when." },
+    "installRollback":       { "en": "If something is wrong after it, you can go back with the restore point PC Scanner made before the install (Undo changes or System Restore).",
+                    "uk": "Якщо після цього щось не так, можна відкотитися до точки відновлення, яку PC Scanner створив перед встановленням (Скасувати зміни або Відновлення системи).",
+                    "description": "Report note after a driver was (or may have been) installed: the way back.",
+                    "source": "Task for 1.2 step 2: say that the restore point made before the install can undo it." }
+  },
+
+  "integrity": {
+    "deadEndDays":            { "value": 30, "description": "The component store dead end counts a 'no repair source' code (systemFiles.deadEndCodes) from Windows Update or DISM's log of the last this many days - only while the store itself is damaged.",
+                                "source": "One monthly update cycle plus a week: a failed update is retried monthly, so an older code may belong to a fault that was repaired since." },
+    "minMissingCoreServices": { "value": 2, "description": "At least this many core Windows components removed (systemFiles.coreServices: their service keys are gone) = a modified build (Info). Fewer = 'Not checked', nothing claimed.",
+                                "source": "One component can go missing for other reasons (an uninstaller, a policy, a damaged registry); two or more together are what stripped-down builds like Tiny10 do." }
+  },
+
+  "systemFiles": {
+    "_comment": "Not numbers: for the System files card. deadEndCodes = Windows error codes that mean 'no repair source' (0x........), from Windows Update or DISM's log while the component store is damaged = the dead end (Info, explained). coreServices = service names whose removal marks a stripped-down build. modifiedMarkers = names of such builds, matched as whole words in what Windows says about itself (ProductName, EditionID, registered owner / organisation, OEM information). knownEditions = EditionID values of Windows itself; another one is only a weak sign ('Not checked'). texts = the reasons and advice of these cards, in both languages (one line each, no { }). A list that is missing or broken falls back to the built-in copy (logged). Detection only: nothing here starts or changes anything.",
+    "deadEndCodes":    ["0x800F0915"],
+    "coreServices":    ["TrustedInstaller", "wuauserv", "WinDefend", "msiserver", "BITS"],
+    "modifiedMarkers": ["Tiny10", "Tiny11", "ReviOS", "AtlasOS", "Ghost Spectre", "GhostSpectre", "Superlite", "X-Lite", "XLite", "KernelOS"],
+    "knownEditions":   ["Core", "CoreN", "CoreSingleLanguage", "CoreCountrySpecific", "Professional", "ProfessionalN", "ProfessionalEducation", "ProfessionalEducationN", "ProfessionalWorkstation", "ProfessionalWorkstationN", "ProfessionalSingleLanguage", "ProfessionalCountrySpecific", "Education", "EducationN", "Enterprise", "EnterpriseN", "EnterpriseS", "EnterpriseSN", "EnterpriseG", "EnterpriseGN", "IoTEnterprise", "IoTEnterpriseS", "IoTEnterpriseK", "IoTEnterpriseSK", "ServerRdsh", "Cloud", "CloudN", "CloudEdition", "CloudEditionN", "Team", "PPIPro", "ServerStandard", "ServerDatacenter", "ServerStandardEval", "ServerDatacenterEval", "ServerAzureEdition", "ServerEssentials", "ServerSolution"],
+    "texts": {
+      "deadEndWhy":   { "en": "The standard online repair cannot help here: its source is blocked. An offline source (Windows ISO) is needed.",
+                        "uk": "Стандартний онлайн-ремонт тут не допоможе, бо джерело заблоковане; потрібне офлайн-джерело (ISO).",
+                        "description": "'Why it matters' of the component store dead-end card (one line, up to 130 characters).",
+                        "source": "Task for 1.2: say plainly that the standard online repair (DISM RestoreHealth from Windows Update) cannot help when its source is blocked, and what is needed instead." },
+      "deadEndNext":  { "en": "Nothing is started by itself. The button below repairs from a Windows ISO you choose (same version and edition).",
+                        "uk": "Нічого не запускається само. Кнопка нижче відновлює з ISO Windows, яке ви вкажете (та сама версія й видання).",
+                        "description": "'What to do next' of the dead-end card (one line, up to 130 characters).",
+                        "source": "Nothing starts by itself: the repair from an ISO is the button on the card, only on request, with a source the person chooses." },
+      "modifiedWhy":  { "en": "Looks like a modified Windows build; repairing system files here may do harm - not started automatically.",
+                        "uk": "Схоже на модифіковану збірку Windows; відновлення системних файлів тут може нашкодити — автоматично не запускаємо",
+                        "description": "'Why it matters' of the modified-build card (one line, up to 130 characters).",
+                        "source": "Task for 1.2: on builds like Tiny10 a system file repair can put back or break what was removed on purpose, so it is never started automatically." },
+      "modifiedNext": { "en": "Nothing is started. Repair system files only if you know what this build removed.",
+                        "uk": "Нічого не запускається. Відновлюйте системні файли, лише якщо знаєте, що прибрано в цій збірці.",
+                        "description": "'What to do next' of the modified-build card (one line, up to 130 characters).",
+                        "source": "Nothing is started; the person decides." },
+      "unsureWhy":    { "en": "One sign of a modified build was found, but not enough to be sure, so nothing is claimed.",
+                        "uk": "Знайдено одну ознаку модифікованої збірки, але її замало для певності, тож нічого не стверджуємо.",
+                        "description": "'Why it matters' of the grey card when one sign alone was found (one line, up to 130 characters).",
+                        "source": "Golden rule: without certainty nothing is claimed - \"Not checked\", never a warning." },
+      "isoButton":    { "en": "Repair from a Windows ISO",
+                        "uk": "Ремонт з ISO Windows",
+                        "description": "The button on the dead-end card (repair from an ISO).",
+                        "source": "Task for 1.2: an opt-in repair with an offline source, only on the dead-end card." },
+      "isoConfirm":   { "en": "You choose the install.wim or install.esd of a Windows ISO you mounted. Only an image of exactly this Windows (build, edition, architecture) is used. A restore point is created first; without it nothing runs. Then DISM repairs the component store from that image only, never from Windows Update. PC Scanner does not restart the PC.",
+                        "uk": "Ви вибираєте install.wim або install.esd змонтованого ISO Windows. Використовується лише образ саме цієї Windows (білд, видання, архітектура). Спершу створюється точка відновлення; без неї нічого не запускається. Потім DISM відновлює сховище компонентів лише з цього образу, ніколи з Windows Update. PC Scanner не перезавантажує ПК.",
+                        "description": "What the confirmation of the ISO repair says (the image and the exact DISM command are shown with it).",
+                        "source": "The person must know before the start: their own ISO, only a matching image, a restore point first, never Windows Update, no restart." },
+      "isoNote":      { "en": "Takes 15-45 minutes. Nothing is downloaded: the ISO must be of the same Windows version, edition and language. Do not turn off the PC or remove the ISO until it finishes.",
+                        "uk": "Триває 15–45 хвилин. Нічого не завантажується: ISO має бути тієї самої версії, видання й мови Windows. Не вимикайте ПК і не від’єднуйте ISO, доки не завершиться.",
+                        "description": "The warning line in the confirmation of the ISO repair.",
+                        "source": "How long it takes and that nothing is downloaded: the ISO must match this Windows." }
+    }
+  },
+  "guardian": {
+    "_comment": "The guardian (24/7 background watch), stage 1: only the engine that decides what to show and when. Off by default; a normal scan never runs it. One part per level. Each value: 'value', 'description', 'source'. A value that is missing or not valid falls back to the built-in default (logged). It never changes anything on the PC.",
+    "enabled": { "value": false, "description": "true = the guardian may run. Off by default: it is switched on by the person (a later stage adds the switch).",
+                 "source": "Nothing runs in the background unless the person wants it." },
+    "throttle": {
+      "minIntervalMinutes": { "value": 120, "description": "At most one notification per this many minutes for the daily, weekly and 'all good' levels. Emergency alarms are never held back.",
+                              "source": "Two hours between non-urgent messages: noticed, not nagging; an emergency must never wait." }
+    },
+    "schedule": {
+      "lightTickMinutes":     { "value": 5, "description": "The background loop runs the light tick every this many minutes (the engine still reads the emergency level by its own interval and the daily level once a day, idle and on mains power).",
+                                "source": "Often enough that a filling drive is seen within minutes; between ticks the guardian only waits." },
+      "fallbackTickMinutes":  { "value": 2, "description": "Only when Windows offers no disk-failure event here (WMI MSStorageDriver_FailurePredictEvent missing or not allowed): the light tick runs this often instead, each with a fresh emergency reading.",
+                                "source": "An honest stand-in for the missing event: read more often, never guess the disk's state." },
+      "eventDebounceSeconds": { "value": 30, "description": "An event (hardware error, device change, disk failure prediction) wakes the tick at once, then at most once per this many seconds (one USB plug-in sends several events).",
+                                "source": "A burst of events is one wake: quick, without readings back to back." }
+    },
+    "emergency": {
+      "intervalMinutes":  { "value": 5, "description": "The light emergency loop runs every this many minutes (cheap reads only: no network, no usage scan).",
+                            "source": "A disk that starts failing or a drive that fills up should be told within minutes, not at the next scan." },
+      "_comment": "Stage 3b: colours by the threshold or Windows' own verdict, never by the cost of the check. Yellow = the FIRST sign, red = act now. Red below disk.criticalFreeGB, yellow below disk.warningFreeGB and below wearWarningPercent / temperatureWarningC of the scan's own 'disk' section are shared with the scan (guardian.shared), not copied. 'status': 'to confirm' = a conservative or hardware-dependent value, to be checked against real disks and batteries.",
+      "diskFreeYellowPercent": { "value": 15, "description": "A data drive with less than this % free = yellow (early sign). Also yellow below disk.warningFreeGB (25 GB); red below disk.criticalFreeGB (10 GB) - both the scan's own values.",
+                                 "source": "Earlier than the scan's own Warning at disk.warningFreePercent (10 %): the guardian warns first, the scan confirms.",
+                                 "reason": "Below ~15 % free, Windows Update, the page file and defragmentation start to run short; there is still time to free space calmly." },
+      "wearRedPercent":   { "value": 95, "description": "SSD wear (NVMe 'Percentage Used', Get-StorageReliabilityCounter) at or above this % = red: back up now. Yellow from disk.wearWarningPercent (80 %, the scan's own); 100 % or more = worn out.",
+                            "source": "The disk's own rated endurance counter: 100 % = the rated writes are used up.",
+                            "reason": "At 95 % of its rated endurance the remaining life is short and depends on the model.", "status": "to confirm" },
+      "badSectors":       { "value": 1, "description": "Reallocated + pending + offline uncorrectable sectors (SMART 5 / 197 / 198) at or above this = yellow (an early sign: back up soon). Any pending sector counts on its own; SMART predicting a failure is red.",
+                            "source": "Healthy disks have none; a disk that starts reallocating often gets worse quickly.",
+                            "reason": "0 = healthy. The first reallocated sector is the earliest sign SMART gives - told at once, not at a fatal count." },
+      "diskTemperatureRedC": { "value": 80, "description": "Only when the disk does not report its own limit (TemperatureMax): at or above this = red; yellow from disk.temperatureWarningC (70, the scan's own). When the disk gives its limit, red = that limit. CPU / system temperatures are not read: Windows gives no reliable value.",
+                               "source": "Most SSDs throttle around 70 C and are rated up to 70-85 C: 80 C is a conservative stand-in for a limit the disk did not tell.",
+                               "reason": "No universal number exists: the disk's own limit is used whenever it reports one.", "status": "to confirm" },
+      "temperatureMarginC": { "value": 10, "description": "When the disk reports its own limit (TemperatureMax): yellow at this many degrees below it, red at it.",
+                              "source": "The vendor's limit is the edge; 10 degrees below it leaves time to cool the PC down.",
+                              "reason": "An early sign before the disk throttles at its own limit.", "status": "to confirm" },
+      "wheaHours":        { "value": 24, "description": "Hardware errors (WHEA-Logger) logged within this many hours count.",
+                            "source": "One day: what happens now, not old history (the scan's Hardware card covers the last 30 days)." },
+      "wheaBurstCount":   { "value": 5, "description": "This many hardware errors within wheaHours = worse than a single one. A fatal one (WHEA 18) is always the worst.",
+                            "source": "The same count the scan uses for a burst (hardware.wheaBurstCount)." }
+    },
+    "daily": {
+      "batteryWearYellowPercent": { "value": 20, "description": "Battery wear (100 - full charge / design capacity, the scan's own battery facts) at or above this % = yellow. Read on the daily level: wear changes slowly.",
+                                    "source": "Earlier than the scan's own battery Warning (health below battery.warningHealthPercent = 70 %, i.e. 30 % wear).",
+                                    "reason": "A battery that has lost a fifth of its capacity is aging: worth knowing before it is short.", "status": "to confirm" },
+      "batteryWearRedPercent":    { "value": 40, "description": "Battery wear above this % = red (it may shut the PC down without warning).",
+                                    "source": "Conditional: the scan calls a battery Critical only below 50 % health (battery.criticalHealthPercent).",
+                                    "reason": "Above ~40 % wear, runtime and peak power drop sharply on many laptops.", "status": "to confirm" },
+      "intervalHours": { "value": 24, "description": "The slow, network checks (driver updates from Windows Update, the component store) run at most once per this many hours.",
+                         "source": "Once a day is enough for things that change slowly; it never competes with the person's work." },
+      "requireIdle":   { "value": true, "description": "true = only when the PC is idle (the caller says so; the engine never measures it).",
+                         "source": "A Windows Update search and DISM use the disk and the network: never while the person works." },
+      "requireAC":     { "value": true, "description": "true = only on mains power, never on battery.",
+                         "source": "Not to drain a laptop's battery for something that can wait." },
+      "idleMinutes":   { "value": 10, "description": "Idle = no keyboard or mouse input for this many minutes (measured by the runner, src\\guardian\\Guardian.Run.ps1; not measurable = not idle).",
+                         "source": "Ten minutes away from the PC: long enough not to disturb, short enough to find a moment every day." }
+    },
+    "shared": {
+      "_comment": "The scan's own thresholds the guardian uses too - by NAME, never as a second copy (one number for both). Each value names an entry of this file.",
+      "diskFreeRedGB":          { "value": "disk.criticalFreeGB", "description": "Free space below this = red.", "source": "The scan's Critical for free space.",
+                                  "reason": "Below 10 GB Windows updates, the page file and many programs start failing." },
+      "diskFreeYellowGB":       { "value": "disk.warningFreeGB", "description": "Free space below this = yellow (also below guardian.emergency.diskFreeYellowPercent).", "source": "The scan's Warning for free space.",
+                                  "reason": "Enough to notice the drive filling up before it hurts." },
+      "wearYellowPercent":      { "value": "disk.wearWarningPercent", "description": "SSD wear at or above this = yellow.", "source": "The scan's Warning for SSD wear.",
+                                  "reason": "80 % of the rated endurance used: the first sign of an aging SSD.", "status": "to confirm" },
+      "diskTemperatureYellowC": { "value": "disk.temperatureWarningC", "description": "Only when the disk does not report its own limit: at or above this = yellow.", "source": "The scan's Warning for disk temperature.",
+                                  "reason": "Most SSDs start to throttle around 70 C.", "status": "to confirm" }
+    },
+    "trend": {
+      "_comment": "Stage 3b: free space, SMART bad sectors and disk temperatures are kept in guardian-state.json (History: real readings only). One that gets WORSE is told in yellow ('heading for a failure') before it reaches its threshold. Too few readings = no conclusion, never a guess.",
+      "samples":          { "value": 24, "description": "Readings kept per metric (the oldest drops out).", "source": "With one per hour: about a day of history.",
+                            "reason": "Enough to see a direction, small enough for the state file." },
+      "sampleMinutes":    { "value": 60, "description": "At most one reading per metric per this many minutes joins the history.", "source": "The emergency loop reads every few minutes; an hour apart shows a direction, not noise.",
+                            "reason": "Readings minutes apart say nothing about a trend." },
+      "minSamples":       { "value": 4, "description": "Fewer readings than this = no trend conclusion.", "source": "A direction needs several points.",
+                            "reason": "Never a conclusion from one or two readings." },
+      "minSpanHours":     { "value": 6, "description": "Readings spread over less than this many hours = no trend conclusion.", "source": "A few hours: past a single burst of activity.",
+                            "reason": "A quick change is the thresholds' job; a trend needs time." },
+      "horizonDays":      { "value": 7, "description": "Free space: yellow when, at the current pace (least squares over the readings), it would fall below the red threshold within this many days. Metrics not read for this long are dropped.",
+                            "source": "A week: time to act before the drive is full.",
+                            "reason": "Told while there is still time, not the day before." },
+      "temperatureRiseC": { "value": 8, "description": "Disk temperature: yellow when the lowest temperature of the later half of the readings is this many degrees above the lowest of the earlier half (the baseline rose: dust, a failing fan) - a busy afternoon after a quiet morning keeps its lows and is no trend.",
+                            "source": "The baseline, not the peaks: load changes the peaks every day.",
+                            "reason": "A baseline that creeps up is how cooling failures begin.", "status": "to confirm" }
+    },
+    "weekly": {
+      "intervalDays": { "value": 7, "description": "A soft summary every this many days, only when nothing urgent is open.",
+                        "source": "Once a week: a sign that the guardian is there, without noise." }
+    },
+    "pet": {
+      "enabled":         { "value": true, "description": "true = the mascot appears with the guardian's notifications (only while the guardian itself is on). false = tray and toasts only.",
+                           "source": "Stage 2b: the mascot shows what the engine returned, nothing of its own; it can be switched off on its own." },
+      "heightPx":        { "value": 110, "description": "How high the mascot is on the screen, in pixels; its width follows the frames' own proportions.",
+                           "source": "Seen at a glance, small enough not to cover what the person works on. Make it smaller or larger to taste." },
+      "bottomOffsetPx":  { "value": 0, "description": "Where its feet are: 0 = on the top edge of the taskbar (the bottom of the main screen's work area; the transparent rows under the feet in the frames are already taken off), so the clock and the tray stay free. + moves it up, - moves it down (onto the taskbar).",
+                           "source": "Taskbars differ in height and scaling: a fine adjustment without changing the frames." },
+      "idleFrameIndex":  { "value": { "green": 44, "yellow": 34, "red": 64 }, "description": "The frame (0-75) it holds while it stands in the corner, per colour: no steps while it stands, the frames turn only while it walks. Defaults: green f_044 (feet together, calm), yellow f_034 (feet together, the worried look and the drop), red f_064 (feet together, the \"!\").",
+                           "source": "Chosen by looking at the frames: the calmest pose of each set that still says its colour's message." },
+      "enterSeconds":    { "value": 2.5, "description": "How long it takes to walk in from the right edge to the bottom right corner.",
+                           "source": "A short walk catches the eye without a jump on the screen." },
+      "showSeconds":     { "value": 6, "description": "How long it marches in the corner for a green or yellow notification, before it turns round and walks out. A click hides it at once.",
+                           "source": "Not urgent: a short visit." },
+      "alarmSeconds":    { "value": 60, "description": "How long it marches in the corner for a red (urgent) notification. A click opens PC Scanner; it comes back if the problem gets worse.",
+                           "source": "An urgent message should not be missed by someone who glanced away for a moment." },
+      "exitSeconds":     { "value": 2.5, "description": "How long it takes to turn round and walk back out to the right edge.",
+                           "source": "The same pace as the walk in." },
+      "framesPerSecond": { "value": 15, "description": "Animation speed: the frames (assets\\guardian) are made for 15 per second.",
+                           "source": "The speed the frames were drawn for." },
+      "marginPx":        { "value": 12, "description": "Distance of the mascot from the right and bottom edge of the work area (above the taskbar).",
+                           "source": "Clear of the tray and the screen edge." }
+    },
+    "reassurance": {
+      "enabled":             { "value": true, "description": "true = 'all good' messages at the hours below (the person can also switch them off).",
+                               "source": "A short 'all good' builds trust - but only when it is true." },
+      "hours":               { "value": ["10:00", "18:00"], "description": "When 'all good' may be said (HH:mm, local time), at most once per hour listed.",
+                               "source": "Once or twice a day, at times people are at the PC." },
+      "windowMinutes":       { "value": 60, "description": "'All good' may still be said this many minutes after each hour (the PC may be asleep at the hour itself).",
+                               "source": "One hour: late enough to catch the PC awake, early enough to belong to that time." },
+      "maxSignalAgeMinutes": { "value": 60, "description": "'All good' only on emergency signals read within this many minutes; older = not checked.",
+                               "source": "Never a confident 'all good' on stale readings." },
+      "whenUnread":          { "value": "soft", "description": "A required signal not read: 'soft' = an honest 'not everything was checked' message, 'skip' = nothing.",
+                               "source": "Golden rule: never a false 'all good'." },
+      "requiredSources":     { "value": ["diskSpace", "diskHealth", "devices", "hardware"], "description": "The emergency signals that must have been read and be clean for 'all good' (diskSpace, diskHealth, temperature, devices, hardware).",
+                               "source": "Temperature is not required: many disks do not report it." }
+    }
+  },
+  "update": {
+    "_comment": "Updates through GitHub Releases. Not numbers: updateRepo is text, the others are true / false (without quotes). A value that is missing or not valid falls back to the built-in default (logged).",
+    "updateRepo":       { "value": "1Bohdan1-rgb/pc-scanner", "description": "GitHub repository (owner/name) whose Releases hold the new versions. Empty (\"\") = PC Scanner never looks for updates.",
+                          "source": "The repository PC Scanner is published from. Only that repository's release files are ever downloaded." },
+    "checkOnLaunch":    { "value": true, "description": "true = at start, one quiet request to GitHub for the latest version. false = only when \"Check for updates\" is pressed (About).",
+                          "source": "A new version is only shown, never installed without the person pressing Update. Offline, the check is skipped without a message." },
+    "enforceSignature": { "value": true, "description": "true = an update is installed only when every script and program in it has a valid Authenticode signature; otherwise it is stopped. false = the signatures are only written to the log.",
+                          "source": "true since 1.2: every release is signed with PC Scanner's own Certum code-signing certificate (tools\\Signing.ps1). An installed copy (Program Files) requires it whatever this says. The SHA-256 check of the download is always on." },
+    "expectedCertThumbprint": { "value": "575453F847CA4ACDB659D93B7A8AE498028FACFA", "description": "With enforceSignature = true: the thumbprint (SHA-1, 40 hex characters; spaces and case do not matter) of the certificate every signed file must be signed with. Another signer, even with a valid signature, stops the update. Empty = any valid signature (logged).",
+                          "source": "The thumbprint of PC Scanner's own Certum code-signing certificate (CN=Bohdan Zvarych, Certum Code Signing 2021 CA, valid until 2027-11-19). Pins updates to that one signer, not to any certificate Windows trusts. A new certificate = a release signed with the old one that sets the new thumbprint first." }
   },
 
   "supportDates": {

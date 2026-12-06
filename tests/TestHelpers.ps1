@@ -16,9 +16,41 @@ $script:Paths.Logs = Join-Path $script:TestTemp 'logs'
 $script:Paths.Reports = Join-Path $script:TestTemp 'reports'
 $script:Paths.Settings = Join-Path $script:TestTemp 'settings.json'
 $script:Paths.Audit = Join-Path $script:TestTemp 'audit'
+# the files PC Scanner and the guardian keep next to Start.bat: never the real ones (a test run once overwrote the real
+# guardian-state.json with test times); TestIsolation.Tests.ps1 checks that nothing writable points there
+$script:Paths.StartupChanges = Join-Path $script:TestTemp 'startup-changes.json'
+$script:Paths.Acknowledged = Join-Path $script:TestTemp 'acknowledged.json'
+$script:Paths.GuardianState = Join-Path $script:TestTemp 'guardian-state.json'
+$script:Paths.GuardianRequest = Join-Path $script:TestTemp 'guardian-open.json'
 Set-Language -Code 'en'
+# No test changes this PC through a step's own process (mocks do not reach into one): by default that process gets code
+# that does nothing and ends before it is told "go". A test that needs one gives it harmless code of its own.
+# The "a change is running" mark is a key of this test run's own in HKCU, never the real one.
+$script:FixStepSource = 'function Start-StepCall { }'
+# PRO is LOCKED in the tests, whatever this PC has (an owner key, PCSCANNER_DEMO_UNLOCK): ProUnlock.Tests.ps1 and the
+# tests of a PRO action open it themselves
+[Environment]::SetEnvironmentVariable('PCSCANNER_DEMO_UNLOCK', $null)
+$script:ProUnlock = [pscustomobject]@{ Unlocked = $false; Source = $null; Detail = 'locked for the tests' }
+# The live switches are ON in the release (Guardian's Task Scheduler start, the safe driver install): OFF in the tests,
+# whatever src says - no test registers a task or installs a driver on this PC. A test of the switched-on path turns
+# its switch on around its stand-ins (a file that loads Fix.Run.ps1 itself sets SafeDriverInstallLive again: those mock
+# Test-SafeDriverInstallLive, SafeDriverUpdate.Tests.ps1 turns it off where it checks the "off" path).
+$script:SchedulerRegisterLive = $false
+$script:SafeDriverInstallEnabled = $false
+$script:SafeDriverInstallLive = $false
+# the Premium licence of the tests: in their own folder, never this PC's (src\premium\License.ps1)
+$script:PremiumStorePath = Join-Path $script:TestTemp 'premium-licence.dat'
+$script:FixGateName = "Software\PCScanner-tests-gate-$PID"
+$script:FixGateMachine = $false
 $script:Profile = 'work'
 $script:FixedNow = Get-Date '2026-10-28 12:00'
+
+# A developer file (tools\, installer\, src\remote, .gitignore, assets\pcscanner.svg): the public copy does not have it
+# (tools\Export-Public.ps1 -RunTests runs the tests there), so what reads it is skipped there - "not in this edition".
+function Test-DevFile {
+    param([Parameter(Mandatory)][string]$Relative)
+    Test-Path -LiteralPath (Join-Path $script:RepoRoot $Relative)
+}
 
 # Only the result cards of one id (or all) - most tests look at a single card.
 function Get-Card {
@@ -105,8 +137,10 @@ function New-StabilityFacts {
 }
 
 function New-EncryptionFacts {
-    param([string]$Status, [bool]$Protected, [bool]$IsHome = $false, [bool]$IsLaptop = $true)
-    [pscustomobject]@{ Drive = 'C:'; Edition = $(if ($IsHome) { 'Core' } else { 'Professional' }); IsHome = $IsHome; IsLaptop = $IsLaptop; Source = 'cmdlet'; Status = $Status; Protected = $Protected; Percent = 100; Error = $null }
+    # Protectors: the count the cmdlet reports (a suspended drive still has its protectors; 0 = waiting for activation)
+    # SuspendCount: restarts left before a suspended drive resumes by itself (0 = until resumed by hand; $null = not read)
+    param([string]$Status, [bool]$Protected, [bool]$IsHome = $false, [bool]$IsLaptop = $true, [object]$Protectors = 1, [object]$SuspendCount = $null)
+    [pscustomobject]@{ Drive = 'C:'; Edition = $(if ($IsHome) { 'Core' } else { 'Professional' }); IsHome = $IsHome; IsLaptop = $IsLaptop; Source = 'cmdlet'; Status = $Status; Protected = $Protected; Protectors = $Protectors; SuspendCount = $SuspendCount; Percent = 100; Error = $null }
 }
 
 function New-JoinFacts {

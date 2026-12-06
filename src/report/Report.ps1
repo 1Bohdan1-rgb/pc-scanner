@@ -206,10 +206,12 @@ function New-ReportCard {
     $sev = $r.Severity
     $html = New-Object System.Text.StringBuilder
     $tag = if ($r.Source -eq 'Mock') { Get-Text -Key 'badge.mock' } else { '' }
+    $accepted = $r.PSObject.Properties['Acknowledged'] -and $r.Acknowledged
     [void]$html.AppendFormat('<section class="card {0}"><div class="row"><span class="pill">{1}</span><span class="cat">{2}</span>{3}</div>',
-        $sev, (ConvertTo-ReportHtml (Get-Text -Key "severity.$sev")), (ConvertTo-ReportHtml (Get-CategoryText -Result $r)),
+        $sev, (ConvertTo-ReportHtml (Get-Text -Key $(if ($accepted) { 'severity.acknowledged' } else { "severity.$sev" }))), (ConvertTo-ReportHtml (Get-CategoryText -Result $r)),
         $(if ($tag) { '<span class="cat">· ' + (ConvertTo-ReportHtml $tag) + '</span>' } else { '' }))
     [void]$html.AppendFormat('<h3>{0}</h3><p class="summary">{1}</p>', (ConvertTo-ReportHtml (Get-ResultText $r 'title')), (ConvertTo-ReportHtml (Get-ResultText $r 'summary')))
+    if ($accepted) { [void]$html.AppendFormat('<div class="fixed">{0}</div>', (ConvertTo-ReportHtml (Get-Text -Key 'report.ackNote' -Arguments @{ severity = "@severity.$($r.OriginalSeverity)" }))) }
 
     $details = Get-ResultText $r 'details'
     if ($details) {
@@ -329,7 +331,7 @@ function New-HtmlReportBody {
         foreach ($col in 'time', 'fix', 'command', 'exit', 'result') { [void]$out.AppendFormat('<th>{0}</th>', (& $h (Get-Text -Key "report.col.$col"))) }
         [void]$out.Append('</tr></thead><tbody>')
         foreach ($entry in $history) {
-            $resultText = Get-Text -Key "fix.outcome.$($entry.Outcome)"
+            $resultText = Get-FixOutcomeText -Outcome $entry.Outcome -Reason $(if ($entry.PSObject.Properties['Reason']) { $entry.Reason })
             if ($entry.RecheckCheckId) {
                 $resultText += ' · ' + (Get-Text -Key 'report.recheck' -Arguments @{ category = "@category.$($entry.RecheckCheckId)"; ok = $entry.RecheckOk; total = $entry.RecheckTotal })
             }
@@ -359,7 +361,7 @@ function New-HtmlReportBody {
         $totals = Get-BatchTotals -Items $batch.Items
         [void]$out.AppendFormat('<h2>{0}</h2><p class="note">{1}</p><table><thead><tr><th>{2}</th><th>{3}</th><th>{4}</th><th>{5}</th></tr></thead><tbody>',
             (& $h (Get-Text -Key 'fixes.fixAllSafe.title')),
-            (& $h (Get-Text -Key 'batch.reportLine' -Arguments @{ time = $batch.Started.ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture); duration = (Format-Duration -Milliseconds $batch.DurationMs); fixed = $totals.Fixed; still = $totals.Still; failed = $totals.Failed })),
+            (& $h (Get-Text -Key 'batch.reportLine' -Arguments @{ time = $batch.Started.ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture); duration = (Format-Duration -Milliseconds $batch.DurationMs); fixed = $totals.Fixed; still = $totals.Still; failed = $totals.Failed; unverified = $totals.Unverified })),
             (& $h (Get-Text -Key 'report.col.result')), (& $h (Get-Text -Key 'report.col.fix')), (& $h (Get-Text -Key 'report.col.command')), (& $h (Get-Text -Key 'report.col.exit')))
         foreach ($item in $batch.Items) {
             [void]$out.AppendFormat('<tr><td>{0}</td><td>{1}</td><td><code>{2}</code></td><td>{3}</td></tr>',

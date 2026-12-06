@@ -4,10 +4,11 @@
     nothing from PCScanner.ps1. It returns plain facts; the OK / Warning / Critical rules are
     applied on the UI thread in Network.ps1.
 
-    Time budget (the scan stops waiting after 10 s anyway):
+    Time budget (the scan stops waiting after network.checkTimeoutMs, 20 s, anyway):
       adapters + IP settings  ~0.7 s
       pings                   1 s timeout each, all targets in parallel
       DNS                     at most 4 s, runs at the same time as the pings
+      only when needed        a second DNS lookup and the HTTP connectivity test, together at most 4 s
 #>
 
 function Get-AdapterType {
@@ -68,16 +69,41 @@ function Test-PingTargets {
     }
 }
 
-# The same address Windows uses for "Internet access" in the taskbar (NCSI). Read-only, 4 s.
-function Test-HttpConnectivity {
+# The same address Windows uses for "Internet access" in the taskbar (NCSI). Read-only. Started without
+# waiting, so it runs at the same time as the DNS retry. Goes through the system proxy with the signed-in
+# user's credentials, like the browser does (company proxies often need them).
+function Start-HttpConnectivity {
     try {
         $request = [Net.WebRequest]::Create('http://www.msftconnecttest.com/connecttest.txt')
-        $request.Timeout = 4000
-        $response = $request.GetResponse()
+        $request.Proxy = [Net.WebRequest]::GetSystemWebProxy()
+        $request.Proxy.Credentials = [Net.CredentialCache]::DefaultCredentials
+        [pscustomobject]@{ Request = $request; Task = $request.GetResponseAsync(); Clock = [Diagnostics.Stopwatch]::StartNew() }
+    }
+    catch { $null }
+}
+
+# $true only when the real NCSI text came back within $TimeoutMs; anything else (error, proxy page, timeout) = $false.
+function Receive-HttpConnectivity {
+    param($Pending, [int]$TimeoutMs = 4000)
+    if (-not $Pending) { return $false }
+    try {
+        $remaining = [math]::Max(0, $TimeoutMs - [int]$Pending.Clock.ElapsedMilliseconds)
+        if (-not $Pending.Task.Wait($remaining)) { $Pending.Request.Abort(); return $false }
+        $response = $Pending.Task.Result
         try { return ((New-Object IO.StreamReader $response.GetResponseStream()).ReadToEnd() -match 'Microsoft Connect Test') }
         finally { $response.Close() }
     }
     catch { return $false }
+}
+
+# Airplane mode: the radio switch Windows itself keeps (0 = radios on, 1 = airplane mode). $null = not readable.
+function Get-AirplaneMode {
+    try {
+        $value = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState' -ErrorAction Stop).'(default)'
+        if ($null -eq $value) { return $null }
+        return [int]$value -eq 1
+    }
+    catch { return $null }
 }
 
 function Start-DnsLookup {
@@ -128,6 +154,11 @@ function Receive-DnsLookup {
       Wifi                 SSID + signal, only when Primary is Wi-Fi
       Gateway / Internet   ping results          (skipped when there is no usable address or gateway)
       Dns                  Resolve-DnsName result (skipped likewise)
+      DnsRetry             a second lookup of another name, only when the first one failed: one failed query
+                           alone is never proof that DNS is broken
+      HttpOk               Windows' own connectivity test over HTTP, only when no internet ping was answered or
+                           DNS failed ($null = not run)
+      AirplaneMode / AdaptersDisabled   only when no adapter is connected: was the PC taken offline on purpose?
       Errors               step -> message for steps that could not run (adapter, ip, wifi)
 #>
 function Get-NetworkFacts {
@@ -135,6 +166,7 @@ function Get-NetworkFacts {
         [switch]$BasicsOnly,
         [string[]]$InternetTargets = @('1.1.1.1', '8.8.8.8'),
         [string]$DnsName = 'microsoft.com',
+        [string]$DnsRetryName = 'www.msftconnecttest.com',
         [int]$PingCount = 2,
         [int]$PingTimeoutMs = 1000,
         [int]$DnsTimeoutMs = 4000
@@ -143,6 +175,7 @@ function Get-NetworkFacts {
     $facts = [pscustomobject]@{
         Adapters = @(); Primary = $null; Wifi = $null
         Gateway = $null; Internet = @(); Dns = $null; RemoteSkipped = $false; HttpOk = $null
+        DnsRetry = $null; AirplaneMode = $null; AdaptersDisabled = $false
         InternetTargets = $InternetTargets; DnsName = $DnsName
         Errors = @{}; DurationMs = 0
     }
@@ -150,8 +183,12 @@ function Get-NetworkFacts {
     # a) adapters (physical ones; a virtual one is added below only when it carries the default route
     #    and no physical adapter has a gateway - e.g. a Hyper-V host whose IP lives on "vEthernet")
     try {
-        $allUp = @(Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -eq 'Up' -and [string]$_.PhysicalMediaType -ne 'BlueTooth' })
+        $all = @(Get-NetAdapter -ErrorAction Stop | Where-Object { [string]$_.PhysicalMediaType -ne 'BlueTooth' })
+        $allUp = @($all | Where-Object { $_.Status -eq 'Up' })
         $up = @($allUp | Where-Object { -not $_.Virtual })
+        # every physical adapter turned off by hand (Disabled, not just unplugged) = offline on purpose
+        $physical = @($all | Where-Object { -not $_.Virtual })
+        $facts.AdaptersDisabled = $physical.Count -gt 0 -and -not @($physical | Where-Object { [string]$_.Status -ne 'Disabled' }).Count
     }
     catch {
         $facts.Errors['adapter'] = $_.Exception.Message
@@ -204,6 +241,7 @@ function Get-NetworkFacts {
         try { $facts.Wifi = Get-WifiFacts } catch { $facts.Errors['wifi'] = $_.Exception.Message }
     }
 
+    if (-not $facts.Primary) { $facts.AirplaneMode = Get-AirplaneMode }
     if ($BasicsOnly -or -not $facts.Primary) {
         $facts.DurationMs = $clock.ElapsedMilliseconds
         return $facts
@@ -222,8 +260,15 @@ function Get-NetworkFacts {
     $facts.Gateway = $pings[0]
     $facts.Internet = @($pings | Select-Object -Skip 1)
     $facts.Dns = Receive-DnsLookup -Lookup $dns -Name $DnsName -TimeoutMs $DnsTimeoutMs
-    # many company networks block ping: then ask Windows' own connectivity test address over HTTP
-    if (-not ($facts.Internet | Measure-Object -Property Received -Sum).Sum) { $facts.HttpOk = Test-HttpConnectivity }
+    # many company networks block ping, and one DNS query can fail by chance: then ask Windows' own
+    # connectivity test address over HTTP and look up a second name - both at the same time
+    $noPingReply = -not ($facts.Internet | Measure-Object -Property Received -Sum).Sum
+    $http = if ($noPingReply -or -not $facts.Dns.Ok) { Start-HttpConnectivity }
+    if (-not $facts.Dns.Ok) {
+        $retry = Start-DnsLookup -Name $DnsRetryName
+        $facts.DnsRetry = Receive-DnsLookup -Lookup $retry -Name $DnsRetryName -TimeoutMs $DnsTimeoutMs
+    }
+    if ($noPingReply -or -not $facts.Dns.Ok) { $facts.HttpOk = Receive-HttpConnectivity -Pending $http -TimeoutMs $DnsTimeoutMs }
 
     $facts.DurationMs = $clock.ElapsedMilliseconds
     return $facts

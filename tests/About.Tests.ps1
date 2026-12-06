@@ -1,18 +1,18 @@
 ﻿. (Join-Path $PSScriptRoot 'TestHelpers.ps1')
 
-# Version 1.0 and the "About" window (src\PCScanner.ps1: $script:AppVersion, Get-AppVersionText, Show-AboutDialog).
+# Version 1.2 and the "About" window (src\PCScanner.ps1: $script:AppVersion, Get-AppVersionText, Show-AboutDialog).
 
 Describe 'Version: one constant' {
-    It 'the version is 1.0.0, shown as 1.0' {
-        $script:AppVersion | Should Be '1.0.0'
-        Get-AppVersionText | Should Be '1.0'
+    It 'the version is 1.2.0, shown as 1.2' {
+        $script:AppVersion | Should Be '1.2.0'
+        Get-AppVersionText | Should Be '1.2'
         Get-AppVersionText -Version '1.0.2' | Should Be '1.0.2'
         Get-AppVersionText -Version '2.1.0' | Should Be '2.1'
     }
     It 'it is written in exactly one place in the source, and nowhere as a text' {
         $files = Get-ChildItem (Join-Path $script:RepoRoot 'src') -Recurse -Include *.ps1, *.xaml, *.json
         $assignments = @($files | Select-String -Pattern '\$script:AppVersion\s*=' | ForEach-Object { "$($_.Filename):$($_.LineNumber)" })
-        ($assignments -join ', ') | Should Be 'PCScanner.ps1:41'
+        ($assignments -join ', ') | Should Match '^PCScanner\.ps1:\d+$'      # one assignment, in PCScanner.ps1 (any line)
         @($files | Select-String -Pattern 'PC Scanner 1\.0|Version 1\.0|Версія 1\.0').Count | Should Be 0
     }
 
@@ -21,8 +21,8 @@ Describe 'Version: one constant' {
     $script:UI = Import-Xaml -Path $script:Paths.MainXaml
     It 'window title and the header next to "PC Scanner" read it' {
         Update-UiStrings
-        $script:UI.Root.Title | Should Be 'PC Scanner 1.0'
-        $script:UI.VersionLabel.Text | Should Be '1.0'
+        $script:UI.Root.Title | Should Be 'PC Scanner 1.2'
+        $script:UI.VersionLabel.Text | Should Be '1.2'
     }
     It 'change the constant and every place follows' {
         $script:AppVersion = '1.4.0'
@@ -43,9 +43,10 @@ Describe '"About" window' {
     $script:UI = Import-Xaml -Path $script:Paths.MainXaml
     Update-UiStrings
 
-    It 'the button sits next to "Logs" in the top bar and opens it' {
+    It 'the button sits after "Logs" and "Send feedback" in the top bar and opens it' {
         $actions = $script:UI.TopActions.Children
-        $actions.IndexOf($script:UI.AboutButton) | Should Be ($actions.IndexOf($script:UI.OpenLogsButton) + 1)
+        $actions.IndexOf($script:UI.AboutButton) | Should Be ($actions.IndexOf($script:UI.FeedbackButton) + 1)
+        $actions.IndexOf($script:UI.FeedbackButton) | Should Be ($actions.IndexOf($script:UI.OpenLogsButton) + 1)
         (Get-Command Register-UiEvents).Definition | Should Match 'AboutButton\.add_Click\(\{ Invoke-UiAction \{ Show-AboutDialog \} \}\)'
         $script:UI.AboutButton.ToolTip | Should Be 'About'
     }
@@ -66,7 +67,7 @@ Describe '"About" window' {
     It 'name, version, author, what it is, what it does and does not do, GitHub' {
         $ui = New-AboutDialog
         $ui.Root.Title | Should Be 'About'
-        $ui.VersionText.Text | Should Be 'Version 1.0'
+        $ui.VersionText.Text | Should Be 'Version 1.2'
         $ui.Root.Resources['about.name'] | Should Be 'PC Scanner'
         $ui.Root.Resources['about.author'] | Should Be 'Author: Bohdan Zvarych'
         $ui.Root.Resources['about.github'] | Should Match 'github\.com/1Bohdan1-rgb'
@@ -82,7 +83,7 @@ Describe '"About" window' {
             Update-UiStrings
             $ui = New-AboutDialog
             $ui.Root.Title | Should Be 'Про програму'
-            $ui.VersionText.Text | Should Be 'Версія 1.0'
+            $ui.VersionText.Text | Should Be 'Версія 1.2'
             $ui.Root.Resources['about.tagline'] | Should Match '^Діагностика та безпечний ремонт Windows'      # the remote module says more (src\remote\lang)
             $ui.Root.Resources['about.copyright'] | Should Be ([string][char]0x00A9 + ' 2026 Bohdan Zvarych. ' + 'Усі права захищено.')
             ($ui.DoesNotPanel.Children | ForEach-Object Text) -join ' ' | Should Match 'Не видаляє файли без підтвердження'

@@ -164,6 +164,8 @@ function ConvertTo-OfficeResults {
             version = $(if ($teams.NewVersion) { [string]$teams.NewVersion } else { '-' })
             size    = [scriptblock]::Create("Format-OfficeSize -Bytes $cacheBytes")
             limit   = [double]$script:OfficeLimits.TeamsCacheGB
+            # what is installed, with the version only when there is one ("Teams not installed", not "... (version -)")
+            installed = $(if ($teams.NewVersion -and $kind -in 'new', 'both') { [scriptblock]::Create("Get-Text -Key 'off.teams.withVersion' -Arguments @{ name = (Get-Text -Key 'off.teams.$kind'); version = '$(([string]$teams.NewVersion) -replace "'", '')' }") } else { "@off.teams.$kind" })
         }
         if ($cacheBytes -gt [double]$script:OfficeLimits.TeamsCacheGB * 1GB) { & $new 'off-5-teams' 'Warning' 'offTeamsCacheLarge' $cmd.Teams $teamsArgs }
         elseif ($kind -eq 'none') { & $new 'off-5-teams' 'Info' 'offTeamsNone' $cmd.Teams $teamsArgs }

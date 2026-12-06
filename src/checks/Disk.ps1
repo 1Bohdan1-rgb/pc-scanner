@@ -20,6 +20,7 @@ $script:DiskLimits = @{
     WarningPercent = Get-Threshold 'disk.warningFreePercent'   # free % below this = Warning (never Critical alone)
     WearPercent    = Get-Threshold 'disk.wearWarningPercent'
     TemperatureC   = Get-Threshold 'disk.temperatureWarningC'
+    MaxPowerOnHours = Get-Threshold 'disk.maxPowerOnHours'
 }
 
 # Read-only commands shown on the cards. DRIVE / ID are replaced per disk.
@@ -31,13 +32,30 @@ $script:DiskCommands = @{
     Reliability = 'Get-PhysicalDisk | Where-Object DeviceId -eq ''ID'' | Get-StorageReliabilityCounter | Select-Object Temperature, TemperatureMax, Wear, PowerOnHours, ReadErrorsTotal, WriteErrorsTotal'
 }
 
+# The Windows drive: Critical below disk.criticalFreeGB, Warning below disk.warningFreeGB or disk.warningFreePercent.
+# Those GB limits are what Windows Update and temp files need, so they apply to the Windows drive only.
+# Any other data drive (D:, a second disk): Warning below disk.warningFreePercent, never Critical - Windows keeps
+# running when it fills up, and a small drive that is almost empty (10 GB, 99% free) is not judged by GB it can never have.
 function Get-FreeSpaceSeverity {
-    param([double]$FreeGB, [double]$FreePercent)
-    # Critical only on absolute GB: on big disks a low % can still be plenty of space (35 GB of 476 GB = 7%).
+    param([double]$FreeGB, [double]$FreePercent, [bool]$IsSystemDrive = $true)
     $limits = $script:DiskLimits
+    if (-not $IsSystemDrive) {
+        if ($FreePercent -lt $limits.WarningPercent) { return 'Warning' }
+        return 'OK'
+    }
+    # Critical only on absolute GB: on big disks a low % can still be plenty of space (35 GB of 476 GB = 7%).
     if ($FreeGB -lt $limits.CriticalGB) { return 'Critical' }
     if ($FreeGB -lt $limits.WarningGB -or $FreePercent -lt $limits.WarningPercent) { return 'Warning' }
     return 'OK'
+}
+
+# Is this volume the Windows drive? The collector says so ('system'); facts without it (older agents, tests) compare
+# the letter with the scanned PC's Windows drive, else this PC's.
+function Test-SystemVolume {
+    param([Parameter(Mandatory)]$Volume, [string]$SystemDrive)
+    if ($Volume.PSObject.Properties['system'] -and $null -ne $Volume.system) { return [bool]$Volume.system }
+    if (-not $SystemDrive) { $SystemDrive = $env:SystemDrive }
+    [string]$Volume.drive -eq $SystemDrive
 }
 
 # A text argument that follows the language when Windows returns a known value (SSD, Healthy, ...),
@@ -66,6 +84,7 @@ function ConvertTo-DiskResults {
     if ($Facts.Errors['space']) {
         New-CheckFailedResult -CheckId 'disk' -Id 'disk-space-error' -PartKey 'disk.part.space' -Message $Facts.Errors['space'] -Command $script:DiskCommands.SpaceAll
     }
+    $systemDrive = if ($Facts.PSObject.Properties['Usage'] -and $Facts.Usage -and $Facts.Usage.SystemDrive) { [string]$Facts.Usage.SystemDrive }
     foreach ($volume in $Facts.Volumes) {
         # recovery / EFI / virtual / small drives: shown for information, never judged by the free-space rules
         if ($volume.kind -and $volume.kind -ne 'data') {
@@ -81,9 +100,12 @@ function ConvertTo-DiskResults {
                 }
             continue
         }
-        $severity = Get-FreeSpaceSeverity -FreeGB $volume.freeGB -FreePercent $volume.freePercent
+        $isSystem = Test-SystemVolume -Volume $volume -SystemDrive $systemDrive
+        $severity = Get-FreeSpaceSeverity -FreeGB $volume.freeGB -FreePercent $volume.freePercent -IsSystemDrive $isSystem
+        # another data drive has its own texts: only the % rule, and no "updates fail / Windows will not start"
+        $textKey = if ($isSystem) { "diskSpace$severity" } else { "diskSpace${severity}Data" }
         New-ScanResult -Id "disk-space-$($volume.drive.TrimEnd(':'))" -CheckId 'disk' -Severity $severity `
-            -TextKey "diskSpace$severity" -Command $script:DiskCommands.Space.Replace('DRIVE', $volume.drive) `
+            -TextKey $textKey -Command $script:DiskCommands.Space.Replace('DRIVE', $volume.drive) `
             -TextArgs @{
                 drive   = $volume.drive
                 label   = $(if ($volume.label) { $volume.label } else { '@disk.noLabel' })
@@ -98,17 +120,19 @@ function ConvertTo-DiskResults {
         New-CheckFailedResult -CheckId 'disk' -Id 'disk-health-error' -PartKey 'disk.part.health' -Message $Facts.Errors['health'] -Command $script:DiskCommands.HealthAll
     }
     foreach ($pd in $Facts.Physical) {
-        # Unhealthy = Critical; Warning = Warning; Unknown / empty (RAID controllers, Storage Spaces, VMs) = not checked
-        if ($pd.Health -in '', 'Unknown') {
+        # Unhealthy = Critical; Warning = Warning; Healthy = OK. Anything else - Unknown, empty (RAID controllers, Storage
+        # Spaces, VMs) or a value PC Scanner does not know - is not checked, never Critical.
+        if ($pd.Health -notin 'Healthy', 'Warning', 'Unhealthy') {
             New-CheckFailedResult -CheckId 'disk' -Id "disk-health-$($pd.Id)" -PartKey 'disk.part.health' -Message "Windows reports no health state for disk '$($pd.Name)'" `
                 -Command $script:DiskCommands.Health.Replace('ID', $pd.Id)
             Get-DiskWearResult -PhysicalDisk $pd
             continue
         }
-        $severity = if ($pd.Health -eq 'Healthy') { 'OK' } elseif ($pd.Health -eq 'Warning') { 'Warning' } else { 'Critical' }
+        $severity = @{ Healthy = 'OK'; Warning = 'Warning'; Unhealthy = 'Critical' }[[string]$pd.Health]
         New-ScanResult -Id "disk-health-$($pd.Id)" -CheckId 'disk' -Severity $severity `
             -TextKey $(if ($severity -eq 'OK') { 'diskHealthOK' } else { 'diskHealthBad' }) `
             -Command $script:DiskCommands.Health.Replace('ID', $pd.Id) `
+            -Evidence @([pscustomobject]@{ Type = 'disk'; Disk = [string]$pd.Id }) `
             -TextArgs @{
                 name   = $pd.Name
                 media  = Get-TextRef -Prefix 'disk.media' -Value $pd.MediaType
@@ -137,10 +161,11 @@ function Get-DiskWearResult {
     $limits = $script:DiskLimits
     $tooHot = $hasTemp -and $counter.Temperature -gt $limits.TemperatureC
     $worn = $hasWear -and $counter.Wear -gt $limits.WearPercent
-    $severity = if ($tooHot -or $worn) { 'Warning' } else { 'OK' }
+    # wear is the disk's own lasting count; a temperature is one measurement now (after heavy work, a hot room) - Info
+    $severity, $key = if ($worn) { 'Warning', 'diskWearWarning' } elseif ($tooHot) { 'Info', 'diskTempHigh' } else { 'OK', 'diskWearOK' }
 
     New-ScanResult -Id "disk-wear-$($PhysicalDisk.Id)" -CheckId 'disk' -Severity $severity `
-        -TextKey $(if ($severity -eq 'OK') { 'diskWearOK' } else { 'diskWearWarning' }) `
+        -TextKey $key `
         -Command $script:DiskCommands.Reliability.Replace('ID', $PhysicalDisk.Id) `
         -TextArgs @{
             # Units travel with the value, so a missing value reads "unknown", not "unknown °C".
@@ -148,6 +173,9 @@ function Get-DiskWearResult {
             temp    = $(if ($hasTemp) { '{0} °C' -f [int]$counter.Temperature } else { '@disk.unknown' })
             tempMax = $(if ($counter.TemperatureMax -gt 0) { '{0} °C' -f [int]$counter.TemperatureMax } else { '@disk.unknown' })
             wear    = $(if ($hasWear) { '{0}%' -f [int]$counter.Wear } else { '@disk.unknown' })
-            hours   = $(if ($null -ne $counter.PowerOnHours) { [int]$counter.PowerOnHours } else { '@disk.unknown' })
+            # more than disk.maxPowerOnHours (about 20 years) or below 0 is impossible: the disk's SMART data is not reliable
+            hours   = $(if ($null -eq $counter.PowerOnHours) { '@disk.unknown' }
+                elseif ([double]$counter.PowerOnHours -lt 0 -or [double]$counter.PowerOnHours -gt [double]$limits.MaxPowerOnHours) { '@disk.hoursUnreliable' }
+                else { [scriptblock]::Create("Get-Text -Key 'disk.hoursValue' -Arguments @{ n = $([long][double]$counter.PowerOnHours) }") })
         }
 }

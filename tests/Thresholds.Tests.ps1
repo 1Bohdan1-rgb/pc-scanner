@@ -12,8 +12,9 @@ Describe 'thresholds.json' {
         }
     }
     It 'the file has no entries the code does not know' {
-        # supportDates holds dates, not numbers: tests\Support.Tests.ps1 checks it
-        $unknown = foreach ($section in @($json.PSObject.Properties | Where-Object { $_.Name -notin '_comment', 'supportDates' })) {
+        # supportDates holds dates, not numbers: tests\Support.Tests.ps1 checks it; update: tests\Update.Tests.ps1;
+        # vendorUtilities holds names and texts: tests\Calibration.Tests.ps1; driverUpdateTexts: tests\DriverUpdates.Tests.ps1
+        $unknown = foreach ($section in @($json.PSObject.Properties | Where-Object { $_.Name -notin '_comment', 'supportDates', 'update', 'vendorUtilities', 'driverUpdateTexts', 'systemFiles', 'guardian' })) {
             foreach ($entry in $section.Value.PSObject.Properties) {
                 if (-not $script:ThresholdDefaults.Contains("$($section.Name).$($entry.Name)")) { "$($section.Name).$($entry.Name)" }
             }

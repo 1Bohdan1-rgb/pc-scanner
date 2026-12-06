@@ -1,9 +1,11 @@
 ﻿<#
     REAL check: OneDrive and files. Read-only. Facts: Get-OneDriveFacts (OneDrive.Collect.ps1), read for the user
     signed in at the screen.
-      od-1-app     OneDrive switched off by a policy / not installed / no account signed in = Info; signed in but
-                   not running = Warning (nothing syncs); a Work PC with only a personal account = Info; running = OK
-      od-2-kfm     Known Folder Move (only with a signed-in account): Desktop and Documents in OneDrive = OK; not =
+      od-1-app     OneDrive switched off by a policy / not installed / no account signed in / not running = Info,
+                   the only card then, and can be "my setting": switching it off is a choice, not a fault, and what
+                   would be judged below means something only while it runs (no points for any of it);
+                   a Work PC with only a personal account = Info; running = OK
+      od-2-kfm     Known Folder Move (only while OneDrive runs): Desktop and Documents in OneDrive = OK; not =
                    Warning on a Work PC (desktop files have no backup), Info on a Home PC; blocked by IT = Info
       od-3-sync    INDIRECT signs of sync problems (OneDrive has no official interface for its errors): a sync folder
                    that is gone, or paths too long for OneDrive (onedrive.longPathChars) = Warning; conflict copies:
@@ -44,8 +46,8 @@ function ConvertTo-OneDriveResults {
     if ($Facts.PolicyOff) { & $new 'od-1-app' 'Info' 'odPolicyOff' $cmd.App $appArgs; return }
     if (-not $Facts.Installed) { & $new 'od-1-app' 'Info' 'odNotInstalled' $cmd.App $appArgs; return }
     if (-not $signedIn.Count) { & $new 'od-1-app' 'Info' 'odNotSignedIn' $cmd.App $appArgs; return }
-    if (-not $Facts.Running) { & $new 'od-1-app' 'Warning' 'odNotRunning' $cmd.App $appArgs }
-    elseif ($kinds -notcontains 'business' -and -not $homeProfile) { & $new 'od-1-app' 'Info' 'odPersonalOnly' $cmd.App $appArgs }
+    if (-not $Facts.Running) { & $new 'od-1-app' 'Info' 'odNotRunning' $cmd.App $appArgs; return }
+    if ($kinds -notcontains 'business' -and -not $homeProfile) { & $new 'od-1-app' 'Info' 'odPersonalOnly' $cmd.App $appArgs }
     else { & $new 'od-1-app' 'OK' 'odRunning' $cmd.App $appArgs }
 
     # 2. Known Folder Move (Desktop / Documents / Pictures in OneDrive)

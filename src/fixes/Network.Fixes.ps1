@@ -8,12 +8,12 @@
                     taken from the latest network facts (dropped if unknown = all adapters)
 #>
 
-New-FixDefinition -Id 'flushDns' -CheckId 'network' -Risk low -NeedsAdmin -BatchSafe `
+New-FixDefinition -Id 'flushDns' -Tier 'free' -Reversal deletes -CheckId 'network' -Risk low -NeedsAdmin -BatchSafe `
     -ExpectedMs 1500 -TimeoutMs 15000 `
     -Steps @(@{ File = 'ipconfig.exe'; Args = @('/flushdns') }) `
-    -OfferedFor @('netDnsBroken', 'netDnsNoInternet')
+    -OfferedFor @('netDnsBroken', 'netDnsUnconfirmed', 'netDnsNoInternet')
 
-New-FixDefinition -Id 'renewIp' -CheckId 'network' -Risk medium -NeedsAdmin -MayDropNetwork `
+New-FixDefinition -Id 'renewIp' -Tier 'free' -Reversal noUndo -CheckId 'network' -Risk medium -NeedsAdmin -MayDropNetwork `
     -ExpectedMs 8000 -TimeoutMs 60000 -RecheckDelayMs 3000 `
     -Steps @(
         @{ File = 'ipconfig.exe'; Args = @('/release', '{adapter}') }
@@ -25,7 +25,7 @@ New-FixDefinition -Id 'renewIp' -CheckId 'network' -Risk medium -NeedsAdmin -May
 # drops, and Windows only finishes the reset after a restart. Never in "Fix all safe issues" (BatchNeverFixes).
 #   netsh winsock reset   Winsock catalogue back to the Windows default (removes third-party network add-ons, LSPs)
 #   netsh int ip reset    TCP/IP settings back to the Windows default (static addresses may be lost)
-New-FixDefinition -Id 'resetNetworkStack' -CheckId 'network' -Risk medium -NeedsAdmin -NeedsReboot -MayDropNetwork `
+New-FixDefinition -Id 'resetNetworkStack' -Tier 'pro' -Reversal removes -CheckId 'network' -Risk medium -NeedsAdmin -NeedsReboot -MayDropNetwork `
     -ExpectedMs 8000 -TimeoutMs 60000 `
     -Steps @(
         @{ File = 'netsh.exe'; Args = @('winsock', 'reset') }

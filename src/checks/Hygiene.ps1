@@ -1,6 +1,9 @@
 <#
     REAL check: System hygiene. Read-only. Facts: Get-HygieneFacts (Hygiene.Collect.ps1). The same in both profiles.
       hyg-1-services  automatic services that are stopped (not trigger-start, delayed or self-stopping ones) = Warning
+      hyg-1-vendor    of those, the vendor OC utilities listed in thresholds.json (vendorUtilities, with reasons) = Info,
+                      no points, can be "my setting"; recommended: startup to Manual, not a start. They are shown on
+                      this card only, never counted on hyg-1-services
       hyg-2-gpo       GroupPolicy 1129 / 1055 / 1058 in hygiene.eventDays = Info; none on a domain PC = OK; no card otherwise
       hyg-3-mdm       only on Entra-joined PCs: an MDM address set or not = Info
       hyg-4-certs     a computer certificate expires within hygiene.certWarningDays, or has just expired = Warning
@@ -37,10 +40,19 @@ function ConvertTo-HygieneResults {
     # 1. automatic services that are stopped
     if ($Facts.Errors['services']) { & $failed 'services' 'hyg-1' $cmd.Services }
     else {
-        $stopped = @($Facts.Services.Stopped)
+        $stopped = @($Facts.Services.Stopped | Where-Object { $_ -and -not (Get-VendorUtilityName -Name $_.Name) })
+        $vendor = @($Facts.Services.Stopped | Where-Object { $_ -and (Get-VendorUtilityName -Name $_.Name) })
         $serviceArgs = @{ count = $stopped.Count; normal = [int]$Facts.Services.NormalCount; list = (Format-StoppedServices -Services $stopped) }
-        if ($stopped.Count) { & $new 'hyg-1-services' 'Warning' 'hygServicesStopped' $cmd.Services $serviceArgs }
-        else { & $new 'hyg-1-services' 'OK' 'hygServicesOK' $cmd.Services $serviceArgs }
+        if ($stopped.Count) {
+            # each stopped service by name: one that its own check already reports (Print Spooler, audio) counts once
+            New-ScanResult -Id 'hyg-1-services' -CheckId 'hygiene' -Severity Warning -TextKey 'hygServicesStopped' -Command $cmd.Services -TextArgs $serviceArgs `
+                -Evidence @($stopped | ForEach-Object { if ($_.Name) { [pscustomobject]@{ Type = 'service'; Name = [string]$_.Name } } else { [pscustomobject]@{ Type = 'self' } } })
+        }
+        elseif (-not $vendor.Count) { & $new 'hyg-1-services' 'OK' 'hygServicesOK' $cmd.Services $serviceArgs }
+        if ($vendor.Count) {
+            $list = @($vendor | ForEach-Object { '{0}: {1}' -f (Get-VendorUtilityName -Name $_.Name), (Format-StoppedServices -Services @($_)) }) -join ', '
+            & $new 'hyg-1-vendor' 'Info' 'hygVendorUtility' $cmd.Services @{ count = $vendor.Count; list = $list }
+        }
     }
 
     # 2. group policy errors (away from the office they are normal, so never more than Info)
@@ -77,9 +89,19 @@ function ConvertTo-HygieneResults {
     }
 }
 
-# Services the last scan listed (for "Start a stopped automatic service"): @{ Name; DisplayName; ExitCode }.
-function Get-LastStoppedServices {
+# Services the last scan listed: @{ Name; DisplayName; ExitCode }.
+function Get-LastListedServices {
     $facts = if ($script:CheckFacts) { $script:CheckFacts['hygiene'] } else { $null }
     if (-not $facts -or -not $facts.Services) { return @() }
-    @($facts.Services.Stopped)
+    @($facts.Services.Stopped | Where-Object { $_ })
+}
+
+# For "Start a stopped automatic service": never a vendor utility, starting it is not the advice.
+function Get-LastStoppedServices {
+    @(Get-LastListedServices | Where-Object { -not (Get-VendorUtilityName -Name $_.Name) })
+}
+
+# For "Set startup to Manual": the vendor utilities only.
+function Get-LastVendorServices {
+    @(Get-LastListedServices | Where-Object { Get-VendorUtilityName -Name $_.Name })
 }

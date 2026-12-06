@@ -7,7 +7,8 @@
                        Application log) and whether Outlook mail is in the index at all ("Outlook search finds
                        nothing"). The index answers only for the account that asks, so the mail test runs only when
                        PC Scanner runs as the user at the screen.
-      Browser          default browser of the signed-in user; Edge / Chrome cache size and whether they run.
+      Browser          default browser of the signed-in user; cache size of each browser in $BrowserInfo
+                       (Edge, Chrome, Firefox, Opera, Opera GX, Brave) and whether it runs.
 
     PRIVACY: what leaves this file are states, counts, sizes and browser KINDS. Never search results, file names,
     paths, URLs or browsing data - the index is asked "is there at least one e-mail?" and nothing is read from it.
@@ -15,7 +16,7 @@
 
 $SearchPolicyKey = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search'
 
-# Default browser (UserChoice ProgId) -> 'edge' / 'chrome' / 'firefox' / 'brave' / 'opera' / 'ie' / 'other'. Pure.
+# Default browser (UserChoice ProgId) -> 'edge' / 'chrome' / 'firefox' / 'brave' / 'opera' / 'operagx' / 'ie' / 'other'. Pure.
 function ConvertTo-BrowserKind {
     param([string]$ProgId)
     switch -Regex ($ProgId) {
@@ -24,6 +25,7 @@ function ConvertTo-BrowserKind {
         '^ChromeHTML' { return 'chrome' }
         '^Firefox'    { return 'firefox' }
         '^Brave'      { return 'brave' }
+        '^Opera ?GX'  { return 'operagx' }
         '^Opera'      { return 'opera' }
         '^IE\.'       { return 'ie' }
         default       { return 'other' }
@@ -33,7 +35,10 @@ function ConvertTo-BrowserKind {
 function Get-SearchServiceFacts {
     $service = @(Get-CimInstance -ClassName Win32_Service -Filter "Name='WSearch'" -Property State, StartMode, DelayedAutoStart -ErrorAction Stop)[0]
     if (-not $service) { return $null }
-    [pscustomobject]@{ State = [string]$service.State; StartMode = [string]$service.StartMode; Delayed = [bool]$service.DelayedAutoStart }
+    # minutes since Windows started: an automatic (delayed) service is not running yet in the first minutes
+    $uptime = $null
+    try { $uptime = [math]::Round(((Get-Date) - (Get-CimInstance -ClassName Win32_OperatingSystem -Property LastBootUpTime -ErrorAction Stop).LastBootUpTime).TotalMinutes, 1) } catch { }
+    [pscustomobject]@{ State = [string]$service.State; StartMode = [string]$service.StartMode; Delayed = [bool]$service.DelayedAutoStart; UptimeMinutes = $uptime }
 }
 
 # SetupDone: $false while Windows resets / builds the index anew. Bytes: $null when the index folder cannot be read
@@ -89,7 +94,7 @@ function Get-BrowserFacts {
     $sizes = Measure-BrowserCache -User $User
     [pscustomobject]@{
         Default  = ConvertTo-BrowserKind -ProgId $progId
-        Browsers = @(foreach ($kind in 'edge', 'chrome') {
+        Browsers = @(foreach ($kind in $BrowserInfo.Keys) {
                 if ($null -eq $sizes.$kind) { continue }           # never used by this user
                 [pscustomobject]@{ Kind = $kind; CacheBytes = [long]$sizes.$kind; Running = [bool]@(Get-BrowserProcesses -Kind $kind).Count }
             })

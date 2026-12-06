@@ -8,13 +8,20 @@
       decide   everything else offered on a problem card (DISM + SFC, renew IP, disk cleanup, ...):
                shown under "Needs your decision" with its own button, never run in the batch.
 
-    One failed fix is logged, marked Failed ❌ and the batch continues. At the end every affected category is
+    "Fix selected (N)": the same safe fixes, listed one by one with a tick box (nothing ticked after a scan); runs only
+    the ticked ones through exactly the same path (Invoke-FixAll -Only). Only fixes of the safe plan can be ticked,
+    so a fix that needs a restart or a decision can never get into it.
+
+    One failed fix is logged, marked Failed ❌ and the batch continues - but a stop that was not confirmed ends the
+    batch: the fixes after it do not start (Not run), and nothing is re-checked or called fixed. At the end every affected category is
     re-checked once and a summary card shows Fixed ✅ / Still a problem ⚠️ / Failed ❌ per fix + total time.
     The decision functions (first block) only work on what they are given - see tests\Batch.Tests.ps1.
 #>
 
-# Never in the batch, whatever their flags say: too long / drops the connection / needs a restart.
-$script:BatchNeverFixes = @('repairSystem', 'renewIp', 'cleanWuCache', 'resetNetworkStack', 'memoryTest', 'turnOffFastStartup')
+# Never in the batch, whatever their flags say: too long / drops the connection / needs a restart / deletes the person's documents /
+# Defender deletes or quarantines what it finds (a quick scan, and real-time protection once it is on) / installs a driver.
+$script:BatchNeverFixes = @('defenderQuickScan', 'defenderRealtime', 'repairSystem', 'renewIp', 'cleanWuCache', 'resetNetworkStack', 'memoryTest', 'turnOffFastStartup', 'clearPrintQueue',
+    'installDeviceDriver')
 # Categories whose fixes would touch encryption, accounts, security settings or network access (proxy,
 # mapped drives, network profile), hardware health (the memory test restarts the PC), OneDrive (a restart / reset
 # interrupts syncing, a reset re-syncs everything), Search and browser (a rebuilt index is incomplete for hours, the
@@ -29,7 +36,7 @@ $script:BatchSummary = $null          # last run, for the summary card, "Copy fo
 function Test-FixBatchSafe {
     param([Parameter(Mandatory)]$Fix)
     return [bool]($Fix.BatchSafe -and $Fix.Kind -eq 'Fix' -and $Fix.Risk -eq 'low' -and
-        -not $Fix.NeedsReboot -and -not $Fix.MayDropNetwork -and -not @($Fix.Items).Count -and
+        -not $Fix.NeedsReboot -and -not $Fix.MayDropNetwork -and -not @($Fix.Items).Count -and -not $Fix.DynamicChoice -and
         $script:BatchNeverFixes -notcontains $Fix.Id -and $script:BatchNeverCategories -notcontains $Fix.CheckId)
 }
 
@@ -52,16 +59,42 @@ function Get-FixPlan {
     [pscustomobject]@{ Safe = @($safe.Values); Decide = @($decide.Values) }
 }
 
-# Per fix after the re-check: failed (the command failed), still (a card it was meant for is still a
-# problem or could not be checked), fixed (all its cards are OK / Info or gone).
+# The safe plan narrowed to the ticked fixes. Ids that are not in the safe plan are ignored, so a fix that needs a
+# decision or a restart can never be run this way. "Needs your decision" stays as it is.
+function Get-SelectedFixPlan {
+    param([Parameter(Mandatory)]$Plan, [string[]]$Selected)
+    $ids = @($Selected | Where-Object { $_ })
+    [pscustomobject]@{ Safe = @($Plan.Safe | Where-Object { $ids -contains $_.Fix.Id }); Decide = @($Plan.Decide) }
+}
+
+# For the "Safe fixes" card: how many of the safe fixes are ticked, and the master box (all / none / some = $null).
+function Get-FixSelectionState {
+    param([Parameter(Mandatory)]$Plan, [string[]]$Selected)
+    $total = @($Plan.Safe).Count
+    $count = @((Get-SelectedFixPlan -Plan $Plan -Selected $Selected).Safe).Count
+    $all = $total -gt 0 -and $count -eq $total
+    [pscustomobject]@{
+        Count  = $count
+        Total  = $total
+        All    = $all
+        Master = $(if ($all) { $true } elseif ($count -eq 0) { $false } else { $null })
+    }
+}
+
+# Per fix after the re-check (-FreshResults = the re-check of its category): failed (the command failed), still (a card
+# it was meant for is still a problem), unverified (could not be checked: never claimed as fixed), fixed (all its cards
+# are OK / Info, or gone after a re-check that could read everything).
 function Get-BatchItemOutcome {
     param([bool]$RunSucceeded, [string[]]$ResultIds, [object[]]$FreshResults)
     if (-not $RunSucceeded) { return 'failed' }
+    $unread = @($FreshResults | Where-Object { $_.Severity -eq 'Unknown' }).Count -gt 0
+    $outcome = 'fixed'
     foreach ($id in $ResultIds) {
         $same = @($FreshResults | Where-Object { $_.Id -eq $id })[0]
-        if ($same -and $same.Severity -in 'Critical', 'Warning', 'Unknown') { return 'still' }
+        if ($same -and $same.Severity -in 'Critical', 'Warning') { return 'still' }
+        if (($same -and $same.Severity -eq 'Unknown') -or (-not $same -and $unread)) { $outcome = 'unverified' }
     }
-    return 'fixed'
+    return $outcome
 }
 
 function Get-BatchTotals {
@@ -70,6 +103,7 @@ function Get-BatchTotals {
         Fixed  = @($Items | Where-Object { $_.Outcome -eq 'fixed' }).Count
         Still  = @($Items | Where-Object { $_.Outcome -eq 'still' }).Count
         Failed = @($Items | Where-Object { $_.Outcome -eq 'failed' }).Count
+        Unverified = @($Items | Where-Object { $_.Outcome -in 'unverified', 'stopUnconfirmed' }).Count
         Total  = @($Items).Count
     }
 }
@@ -108,17 +142,133 @@ function Update-BatchButton {
         [void]$ui.DecideButtons.Children.Add((New-FixButton -Fix $entry.Fix -ResultId $entry.ResultIds[0]))
     }
     $ui.DecidePanel.Visibility = if ($ui.DecideButtons.Children.Count -and -not $script:IsScanning) { 'Visible' } else { 'Collapsed' }
+    Update-SafeFixesPanel -Plan $plan
     Update-BatchButtonEnabled
 }
 
 function Update-BatchButtonEnabled {
+    param([bool]$Blocked = (Test-FixesBlocked))
     $ui = $script:UI
-    $enabled = -not $script:FixInProgress -and -not $script:IsScanning -and [bool]$ui.PermissionCheck.IsChecked
+    $enabled = -not $Blocked -and -not $script:FixInProgress -and -not $script:IsScanning -and [bool]$ui.PermissionCheck.IsChecked
     $ui.BatchButton.IsEnabled = $enabled
     foreach ($button in $ui.DecideButtons.Children) { $button.IsEnabled = $enabled }
+    if ($ui.FixSelectedButton) {
+        $ui.FixSelectedButton.IsEnabled = $enabled -and $script:BatchSelectedCount -gt 0
+        $ui.SafeFixesAll.IsEnabled = $enabled
+        foreach ($row in $ui.SafeFixesList.Children) { $row.IsEnabled = $enabled }
+    }
 }
 
-$script:BatchOutcomeBrush = @{ fixed = 'OKBrush'; still = 'WarningBrush'; failed = 'CriticalBrush' }
+# ============================================================================
+#  UI: "Safe fixes" - tick what to apply, "Fix selected (N)"
+# ============================================================================
+$script:BatchSelection = @{}             # fix id -> ticked; emptied by a new scan (nothing ticked by default)
+$script:BatchSelectedCount = 0
+$script:BatchSelectionUpdating = $false  # the master box is ticking rows: their own handlers wait
+
+function Get-BatchSelectedIds { @($script:BatchSelection.Keys | Where-Object { $script:BatchSelection[$_] }) }
+
+function Reset-BatchSelection { $script:BatchSelection = @{}; $script:BatchSelectedCount = 0 }
+
+# One row: tick box, what the fix does, which card it is for and how long it takes; the exact command as tooltip.
+function New-SafeFixRow {
+    param([Parameter(Mandatory)]$Entry, $Tokens)
+    $fix = $Entry.Fix
+    $box = New-Object Windows.Controls.CheckBox
+    $box.Tag = $fix.Id
+    $box.Margin = [Windows.Thickness]::new(0, 3, 0, 3)
+    $box.VerticalContentAlignment = 'Top'
+    $box.IsChecked = [bool]$script:BatchSelection[$fix.Id]
+
+    $text = New-Object Windows.Controls.StackPanel
+    $title = New-Object Windows.Controls.TextBlock
+    $title.Text = Get-Text -Key "fixes.$($fix.Id).title"
+    $title.FontWeight = [Windows.FontWeights]::SemiBold
+    $title.TextWrapping = 'Wrap'
+    [void]$text.Children.Add($title)
+    if ($script:Strings.ContainsKey("fixes.$($fix.Id).short")) {
+        $short = New-Object Windows.Controls.TextBlock
+        $short.Text = Get-Text -Key "fixes.$($fix.Id).short"
+        $short.TextWrapping = 'Wrap'
+        $short.FontSize = 12
+        [void]$text.Children.Add($short)
+    }
+    $result = if ($script:LastScan) { @($script:LastScan.Results | Where-Object { $_.Id -eq @($Entry.ResultIds)[0] })[0] }
+    $meta = New-Object Windows.Controls.TextBlock
+    $meta.Text = Get-Text -Key 'batch.itemFor' -Arguments @{
+        card = $(if ($result) { Get-ResultText -Result $result -Field 'title' } else { '-' })
+        time = Format-ExpectedTime -Milliseconds $fix.ExpectedMs
+    }
+    $meta.TextWrapping = 'Wrap'
+    $meta.FontSize = 11
+    $meta.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, 'TextSecondaryBrush')
+    [void]$text.Children.Add($meta)
+    if (Test-FixDeletes -Fix $fix) {
+        $forGood = New-Object Windows.Controls.TextBlock
+        $forGood.Text = [string][char]0x26A0 + ' ' + (Get-Text -Key "fix.risk.$($fix.Reversal)")
+        $forGood.TextWrapping = 'Wrap'
+        $forGood.FontSize = 11
+        $forGood.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, 'WarningBrush')
+        [void]$text.Children.Add($forGood)
+    }
+    $box.Content = $text
+    try { $box.ToolTip = Get-FixCommandText -Steps @(Resolve-FixSteps -Fix $fix -Tokens $Tokens) } catch { }
+
+    $handler = {
+        param($sender, $e)
+        if ($script:BatchSelectionUpdating) { return }
+        Invoke-UiAction { Set-SafeFixSelected -Id $sender.Tag -Selected ([bool]$sender.IsChecked) }
+    }
+    $box.add_Checked($handler)
+    $box.add_Unchecked($handler)
+    $box
+}
+
+function Update-SafeFixesPanel {
+    param($Plan = (Get-CurrentFixPlan))
+    $ui = $script:UI
+    if (-not $ui.SafeFixesList) { return }
+    $ui.SafeFixesList.Children.Clear()
+    $safe = @($Plan.Safe)
+    $tokens = if ($safe.Count) { try { Get-FixTokens } catch { $null } }
+    foreach ($entry in $safe) { [void]$ui.SafeFixesList.Children.Add((New-SafeFixRow -Entry $entry -Tokens $tokens)) }
+    $ui.SafeFixesPanel.Visibility = if ($safe.Count -and -not $script:IsScanning) { 'Visible' } else { 'Collapsed' }
+    Update-FixSelectionState -Plan $Plan
+}
+
+# The counter, the master box ("Select all" / "Clear all"), the hint under a disabled button.
+function Update-FixSelectionState {
+    param($Plan = (Get-CurrentFixPlan))
+    $ui = $script:UI
+    $state = Get-FixSelectionState -Plan $Plan -Selected (Get-BatchSelectedIds)
+    $script:BatchSelectedCount = $state.Count
+    $ui.FixSelectedText.Text = Get-Text -Key 'batch.fixSelected' -Arguments @{ count = $state.Count }
+    $ui.SafeFixesAll.IsChecked = $state.Master
+    $ui.SafeFixesAllText.Text = Get-Text -Key $(if ($state.All) { 'batch.selectNone' } else { 'batch.selectAll' })
+    $ui.FixSelectedHint.Visibility = if ($state.Count -eq 0) { 'Visible' } else { 'Collapsed' }
+    Update-BatchButtonEnabled
+}
+
+function Set-SafeFixSelected {
+    param([Parameter(Mandatory)][string]$Id, [bool]$Selected)
+    $script:BatchSelection[$Id] = $Selected
+    Update-FixSelectionState
+}
+
+# The master box: ticks every safe fix, or clears them all when every one is ticked already.
+function Switch-AllSafeFixes {
+    $plan = Get-CurrentFixPlan
+    $select = -not (Get-FixSelectionState -Plan $plan -Selected (Get-BatchSelectedIds)).All
+    $script:BatchSelectionUpdating = $true
+    try {
+        foreach ($entry in @($plan.Safe)) { $script:BatchSelection[$entry.Fix.Id] = $select }
+        foreach ($row in $script:UI.SafeFixesList.Children) { $row.IsChecked = $select }
+    }
+    finally { $script:BatchSelectionUpdating = $false }
+    Update-FixSelectionState -Plan $plan
+}
+
+$script:BatchOutcomeBrush = @{ stopUnconfirmed = 'WarningBrush'; notRun = 'TextSecondaryBrush'; unverified = 'TextSecondaryBrush'; fixed = 'OKBrush'; still = 'WarningBrush'; failed = 'CriticalBrush' }
 
 # The summary card: kept as data, so it follows language switches. Hidden by a new scan.
 function Update-BatchResult {
@@ -128,7 +278,7 @@ function Update-BatchResult {
     $ui.BatchResult.Visibility = 'Visible'
     $totals = Get-BatchTotals -Items $s.Items
     $ui.BatchResultTitle.Text = Get-Text -Key 'batch.resultTitle' -Arguments @{ time = $s.Started.ToString('HH:mm', [Globalization.CultureInfo]::InvariantCulture); duration = (Format-Duration -Milliseconds $s.DurationMs) }
-    $ui.BatchResultTotals.Text = Get-Text -Key 'batch.resultTotals' -Arguments @{ fixed = $totals.Fixed; still = $totals.Still; failed = $totals.Failed }
+    $ui.BatchResultTotals.Text = Get-Text -Key 'batch.resultTotals' -Arguments @{ fixed = $totals.Fixed; still = $totals.Still; failed = $totals.Failed; unverified = $totals.Unverified }
     $ui.BatchResultList.Children.Clear()
     foreach ($item in $s.Items) {
         $line = New-Object Windows.Controls.TextBlock
@@ -139,6 +289,9 @@ function Update-BatchResult {
         $outcome.SetResourceReference([Windows.Documents.TextElement]::ForegroundProperty, $script:BatchOutcomeBrush[$item.Outcome])
         [void]$line.Inlines.Add($outcome)
         [void]$line.Inlines.Add((New-Object Windows.Documents.Run ('   ' + (Get-Text -Key "fixes.$($item.FixId).title"))))
+        if ($item.PSObject.Properties['Reason'] -and $item.Reason) {
+            [void]$line.Inlines.Add((New-Object Windows.Documents.Run (' - ' + (Get-Text -Key $script:FixFailureTexts[$item.Reason][0]))))
+        }
         [void]$ui.BatchResultList.Children.Add($line)
     }
 }
@@ -148,22 +301,27 @@ function Get-BatchTicketLines {
     $s = $script:BatchSummary
     if (-not $s) { return @() }
     $totals = Get-BatchTotals -Items $s.Items
-    @(Get-Text -Key 'batch.ticketTitle' -Arguments @{ time = $s.Started.ToString('HH:mm', [Globalization.CultureInfo]::InvariantCulture); duration = (Format-Duration -Milliseconds $s.DurationMs); fixed = $totals.Fixed; still = $totals.Still; failed = $totals.Failed })
+    @(Get-Text -Key 'batch.ticketTitle' -Arguments @{ time = $s.Started.ToString('HH:mm', [Globalization.CultureInfo]::InvariantCulture); duration = (Format-Duration -Milliseconds $s.DurationMs); fixed = $totals.Fixed; still = $totals.Still; failed = $totals.Failed; unverified = $totals.Unverified })
     foreach ($item in $s.Items) {
-        Get-Text -Key 'batch.ticketItem' -Arguments @{ outcome = "@batch.outcome.$($item.Outcome)"; title = "@fixes.$($item.FixId).title"; command = $item.Command; exit = $item.ExitCode }
+        $outcome = if ($item.PSObject.Properties['Reason'] -and $item.Reason) { New-JoinedTextArg -Keys @("batch.outcome.$($item.Outcome)", $script:FixFailureTexts[$item.Reason][0]) -Separator ' - ' } else { "@batch.outcome.$($item.Outcome)" }
+        Get-Text -Key 'batch.ticketItem' -Arguments @{ outcome = $outcome; title = "@fixes.$($item.FixId).title"; command = $item.Command; exit = $item.ExitCode }
     }
 }
 
 # ============================================================================
 #  The run
 # ============================================================================
+# -Only: "Fix selected" - just these ids of the safe plan (others are ignored); without it every safe fix.
 function Invoke-FixAll {
+    param([string[]]$Only)
     if ($script:FixInProgress -or $script:IsScanning) { return }
+    $selectedRun = $PSBoundParameters.ContainsKey('Only')
     if (-not (Test-FixesAllowed)) {
         Write-ActionLog -FixId 'fixAllSafe' -Result 'rejected: remote scan results, fixes only act on this PC'
         return
     }
     $plan = Get-CurrentFixPlan
+    if ($selectedRun) { $plan = Get-SelectedFixPlan -Plan $plan -Selected $Only }
     if (-not @($plan.Safe).Count) { return }
     $title = Get-Text -Key 'fixes.fixAllSafe.title'
 
@@ -171,6 +329,13 @@ function Invoke-FixAll {
     if (@($plan.Safe | Where-Object { Test-ViewOnlyBlocksFix -Fix $_.Fix }).Count) {
         Show-ViewOnlyBlocked -Title $title
         Write-ActionLog -FixId 'fixAllSafe' -Result 'not run: PC Scanner runs in view-only mode'
+        return
+    }
+
+    $state = Get-ChangeState
+    if ($state -ne 'free') {
+        Write-ActionLog -FixId 'fixAllSafe' -Result $script:RunEndLog[$state]
+        Show-ChangeRefused -State $state -Title $title
         return
     }
 
@@ -194,17 +359,19 @@ function Invoke-FixAll {
     $checks = @(foreach ($e in $entries) {
             # a fix's own warning (e.g. "waiting documents are deleted") is shown in the plan too
             $text = Get-Text -Key 'batch.planItem' -Arguments @{ n = $e.Number; title = "@fixes.$($e.Fix.Id).title"; time = (Format-ExpectedTime -Milliseconds $e.Fix.ExpectedMs); command = $e.Command }
+            if (Test-FixDeletes -Fix $e.Fix) { $text += "`n    " + [string][char]0x26A0 + ' ' + (Get-Text -Key "fix.risk.$($e.Fix.Reversal)") }
             if ($e.Fix.NoteKey) { $text += "`n    " + [string][char]0x26A0 + ' ' + (Get-Text -Key $e.Fix.NoteKey) }
             @{ Value = $e.Fix.Id; IsChecked = $true; Text = $text }
         })
     $notes = New-Object System.Collections.Generic.List[string]
     $notes.Add((Get-Text -Key 'batch.noteOrder'))
     if (-not $script:RestorePointHandled) { $notes.Add((Get-Text -Key 'fix.note.restorePoint')) }
+    elseif (Test-NoNewRestorePoint) { $notes.Add([string][char]0x26A0 + ' ' + (Get-Text -Key 'fix.note.noRestorePoint')) }
     $notes.Add((Get-Text -Key 'batch.noteRecheck'))
     if (@($plan.Decide).Count) {
         $notes.Add([string][char]0x26A0 + ' ' + (Get-Text -Key 'batch.noteDecide' -Arguments @{ list = (@($plan.Decide | ForEach-Object { Get-Text -Key "fixes.$($_.Fix.Id).title" }) -join ', ') }))
     }
-    $confirmed = Show-ConfirmDialog -Title (Get-Text -Key 'batch.dialogTitle' -Arguments @{ count = @($entries).Count }) `
+    $confirmed = Show-ConfirmDialog -Title (Get-Text -Key $(if ($selectedRun) { 'batch.dialogTitleSelected' } else { 'batch.dialogTitle' }) -Arguments @{ count = @($entries).Count }) `
         -Message (Get-Text -Key 'batch.dialogText') -Notes $notes.ToArray() -Checks $checks `
         -ConfirmText (Get-Text -Key 'batch.run') -CancelText (Get-Text -Key 'dialog.cancel')
     $chosen = @($checks | Where-Object { $_.IsChecked } | ForEach-Object { $_.Value })
@@ -216,7 +383,7 @@ function Invoke-FixAll {
     $items = @($entries | Where-Object { $chosen -contains $_.Fix.Id } | ForEach-Object {
             [pscustomobject]@{ Fix = $_.Fix; ResultIds = $_.ResultIds; Steps = $_.Steps; Command = $_.Command; Run = $null; RunError = $null; Started = $null; Outcome = $null }
         })
-    Write-ActionLog -FixId 'fixAllSafe' -Result ("confirmed by user: {0}{1}" -f ($chosen -join ', '), $(if ($unticked.Count) { " (unticked: $($unticked -join ', '))" } else { '' }))
+    Write-ActionLog -FixId 'fixAllSafe' -Result ("confirmed by user{0}: {1}{2}" -f $(if ($selectedRun) { ' (Fix selected)' } else { '' }), ($chosen -join ', '), $(if ($unticked.Count) { " (unticked: $($unticked -join ', '))" } else { '' }))
 
     $context = @{
         Fix = [pscustomobject]@{ Id = 'fixAllSafe'; Kind = 'Fix' }       # for the restore point step and the log
@@ -242,13 +409,27 @@ function Start-BatchNext {
     if ($Context.Index -ge $Context.Items.Count) { Start-BatchRecheck -Context $Context; return }
     $item = $Context.Items[$Context.Index]
     $item.Started = Get-Date
+    $state = Get-ChangeState
+    if ($state -ne 'free') {
+        $item.Run = [pscustomobject]@{ Steps = @(); Success = $false; Refused = $state; DurationMs = 0 }
+        Stop-Batch -Context $Context -End $state
+        return
+    }
+    if ((Test-FixDeletes -Fix $item.Fix) -and -not (Write-DeletionStart -FixId $item.Fix.Id -Command $item.Command)) {
+        # no line in the log = it does not run; the rest of the batch does
+        $item.Run = [pscustomobject]@{ Steps = @(); Success = $false; DurationMs = 0 }
+        $item.RunError = 'not run: the action log could not be written'
+        $Context.Index++
+        Start-BatchNext -Context $Context
+        return
+    }
     $script:RunningFixSteps = $item.Steps           # for Invoke-FixEmergencyRestore if the window is closed now
-    $progress = [hashtable]::Synchronized(@{ Step = 0; Total = @($item.Steps).Count; Label = ''; Percent = $null })
+    $progress = [hashtable]::Synchronized(@{ Step = 0; Total = @($item.Steps).Count; Label = ''; Percent = $null; Cancel = $false })
     $script:FixBannerState.Batch = @{ Number = $Context.Index + 1; Total = $Context.Items.Count; FixId = $item.Fix.Id; Progress = $progress }
     Set-FixStage -Key 'fix.banner.batch' -Arguments @{ n = $Context.Index + 1; total = $Context.Items.Count; title = "@fixes.$($item.Fix.Id).title"; command = $item.Command } -ExpectedMs $item.Fix.ExpectedMs
     $job = Start-BackgroundJob -Dedicated -Files @($script:Paths.FixRunner) -Command 'Invoke-FixSteps' `
         -Parameters @{ Steps = $item.Steps; TimeoutMs = $item.Fix.TimeoutMs; Progress = $progress }
-    Start-UiTask -Job $job -OnDone 'Complete-BatchStep' -Context $Context -TimeoutMs ($item.Fix.TimeoutMs + 75000)    # + the guaranteed 60 s of a final Start-Service
+    Start-UiTask -Job $job -OnDone 'Complete-BatchStep' -Context $Context -Control $progress -TimeoutMs (Get-FixRunLimitMs -Fix $item.Fix -Steps $item.Steps)
 }
 
 function Complete-BatchStep {
@@ -257,6 +438,9 @@ function Complete-BatchStep {
     $item = $Context.Items[$Context.Index]
     $item.Run = if ($Output) { $Output } else { [pscustomobject]@{ Steps = @(); Success = $false; DurationMs = 0 } }
     $item.RunError = $ErrorText
+    if (Test-FixDeletes -Fix $item.Fix) { Write-DeletionEnd -FixId $item.Fix.Id -Command $item.Command -Run $item.Run -RunError $ErrorText }
+    $end = Get-RunEnd -Run $item.Run -ErrorText $ErrorText
+    if ($end) { Stop-Batch -Context $Context -End $end; return }          # the next fix does not start
     if (-not $item.Run.Success) {
         # logged now; the batch goes on with the next fix
         Write-ActionLog -FixId $item.Fix.Id -Command $item.Command -ExitCode (Get-BatchExitCodes -Run $item.Run) `
@@ -264,6 +448,27 @@ function Complete-BatchStep {
     }
     $Context.Index++
     Start-BatchNext -Context $Context
+}
+
+# The batch ends here. The fix it stopped at gets what is known of it; the ones after it were not run.
+function Stop-Batch {
+    param([Parameter(Mandatory)]$Context, [Parameter(Mandatory)][string]$End)
+    $Context.Halted = $End
+    Write-ActionLog -FixId 'fixAllSafe' -Result "ended at $($Context.Items[$Context.Index].Fix.Id), the fixes after it are not run: $($script:RunEndLog[$End])"
+    for ($i = $Context.Index + 1; $i -lt $Context.Items.Count; $i++) {
+        $Context.Items[$i].Run = [pscustomobject]@{ Steps = @(); Success = $false; Refused = $End; DurationMs = 0 }
+    }
+    if ($script:FixBannerState) { $script:FixBannerState.Batch = $null }
+    Complete-Batch -Context $Context
+}
+
+# The outcome of one fix in a batch that was ended early: nothing was re-checked, so nothing is "fixed".
+function Get-HaltedItemOutcome {
+    param($Run)
+    if ($Run.StopUnconfirmed) { return 'stopUnconfirmed' }
+    if ($Run.Refused) { return 'notRun' }
+    if ($Run.Success) { return 'unverified' }
+    'failed'
 }
 
 function Get-BatchExitCodes {
@@ -297,6 +502,7 @@ function Start-BatchRecheckNext {
 function Complete-BatchRecheck {
     param($Output, $ErrorText, $Context)
     $check = @($script:CheckRegistry | Where-Object { $_.Id -eq $Context.CheckIds[$Context.RecheckIndex] })[0]
+    if (-not $Output -or $ErrorText) { Clear-CheckCache -CheckId $check.Id }
     $results = if ($Output -and -not $ErrorText) {
         $evaluate = $check.Evaluate
         $script:CheckFacts[$check.Id] = $Output
@@ -315,20 +521,28 @@ function Complete-BatchRecheck {
 
 function Complete-Batch {
     param([Parameter(Mandatory)]$Context)
-    $fresh = @($Context.Fresh.Values | ForEach-Object { $_ })
-    foreach ($item in $Context.Items) {
-        $item.Outcome = Get-BatchItemOutcome -RunSucceeded ([bool]$item.Run.Success) -ResultIds $item.ResultIds -FreshResults $fresh
-        $checkResults = @($Context.Fresh[$item.Fix.CheckId])
-        $recheck = Get-RecheckSummary -CheckId $item.Fix.CheckId -Results $checkResults
+    for ($position = 0; $position -lt $Context.Items.Count; $position++) {
+        $item = $Context.Items[$position]
+        $item.Outcome = if (-not $Context.Halted) { Get-BatchItemOutcome -RunSucceeded ([bool]$item.Run.Success) -ResultIds $item.ResultIds -FreshResults @($Context.Fresh[$item.Fix.CheckId]) }
+        elseif ($position -eq $Context.Index -and $Context.Halted -eq 'stopUnconfirmed') { 'stopUnconfirmed' }      # also a job that broke off
+        else { Get-HaltedItemOutcome -Run $item.Run }
+        $item | Add-Member -NotePropertyName Reason -NotePropertyValue $(if ($item.Outcome -eq 'failed') { Get-FixFailureReason -Run $item.Run -RunError $item.RunError } else { $null }) -Force
+        if ($item.Outcome -eq 'notRun') {
+            Write-ActionLog -FixId $item.Fix.Id -Command $item.Command -Result "not run (Fix all safe issues): the batch ended before it ($($Context.Halted))"
+            foreach ($id in $item.ResultIds) { $script:FixOutcomes[$id] = 'notRun' }
+            continue
+        }
+        $checkResults = @($Context.Fresh[$item.Fix.CheckId] | Where-Object { $_ })
+        $recheck = if ($Context.Halted) { 'not checked again' } else { Get-RecheckSummary -CheckId $item.Fix.CheckId -Results $checkResults }
         $exitCodes = Get-BatchExitCodes -Run $item.Run
         $output = @($item.Run.Steps | ForEach-Object { if ($_.Error) { $_.Error } else { $_.Output } } | Where-Object { $_ }) -join ' / '
         $itemContext = @{ Fix = $item.Fix; Started = $item.Started; Command = $item.Command; Run = $item.Run; RunError = $item.RunError }
         $outputFile = Save-FixOutput -Context $itemContext -ExitCode $exitCodes -Recheck $recheck
-        Write-ActionLog -FixId $item.Fix.Id -Command $item.Command -ExitCode $exitCodes -Result "$($item.Outcome) (Fix all safe issues)" `
+        Write-ActionLog -FixId $item.Fix.Id -Command $item.Command -ExitCode $exitCodes -Result "$($item.Outcome)$(if ($item.Reason) { " (reason: $($item.Reason))" }) (Fix all safe issues)" `
             -Recheck $recheck -Output $output -OutputFile $outputFile
         $script:FixHistory.Add([pscustomobject]@{
                 Time = $item.Started; FixId = $item.Fix.Id; Command = $item.Command; ExitCode = $exitCodes
-                Outcome = @{ fixed = 'fixed'; still = 'still'; failed = 'failed' }[$item.Outcome]; ResultId = $item.ResultIds[0]
+                Outcome = @{ fixed = 'fixed'; still = 'still'; failed = 'failed'; unverified = 'unverified'; stopUnconfirmed = 'stopUnconfirmed' }[$item.Outcome]; ResultId = $item.ResultIds[0]; Reason = $item.Reason
                 Recheck = $recheck; Output = (ConvertTo-OneLine -Text $output -Max 300)
                 RecheckCheckId = $item.Fix.CheckId; RecheckTotal = $checkResults.Count
                 RecheckOk = @($checkResults | Where-Object { $_.Severity -in 'OK', 'Info' }).Count
@@ -338,17 +552,34 @@ function Complete-Batch {
     $duration = ((Get-Date) - $Context.Started).TotalMilliseconds
     $script:BatchSummary = [pscustomobject]@{
         Started = $Context.Started; DurationMs = $duration; Hidden = $false
-        Items = @($Context.Items | ForEach-Object { [pscustomobject]@{ FixId = $_.Fix.Id; Outcome = $_.Outcome; Command = $_.Command; ExitCode = (Get-BatchExitCodes -Run $_.Run) } })
+        Items = @($Context.Items | ForEach-Object { [pscustomobject]@{ FixId = $_.Fix.Id; Outcome = $_.Outcome; Command = $_.Command; ExitCode = (Get-BatchExitCodes -Run $_.Run); Reason = $_.Reason } })
     }
     $totals = Get-BatchTotals -Items $script:BatchSummary.Items
-    Write-ActionLog -FixId 'fixAllSafe' -Result ('done in {0:N0} s: fixed {1}, still a problem {2}, failed {3} ({4})' -f ($duration / 1000), $totals.Fixed, $totals.Still, $totals.Failed,
-        (@($script:BatchSummary.Items | ForEach-Object { "$($_.FixId)=$($_.Outcome)" }) -join ', '))
+    Write-ActionLog -FixId 'fixAllSafe' -Result ($(if ($Context.Halted) { 'ended early, NOT done, after ' } else { 'done in ' }) + '{0:N0} s: fixed {1}, still a problem {2}, failed {3}, not verified {5} ({4})' -f ($duration / 1000), $totals.Fixed, $totals.Still, $totals.Failed,
+        (@($script:BatchSummary.Items | ForEach-Object { "$($_.FixId)=$($_.Outcome)" }) -join ', '), $totals.Unverified)
 
     $script:FixBannerState = $null
     Update-FixBanner
     Set-FixBusy $false
     Show-ScanResults -Results $script:LastScan.Results      # cards show their outcome; button / decide panel refresh; health score from the re-check
-    Set-FixCompare -FixId 'fixAllSafe' -Before $Context.Before -After @($script:LastScan.Results) -Time $Context.Started
+    # nothing was checked again in a batch that was ended early: no "before / after"
+    if (-not $Context.Halted) { Set-FixCompare -FixId 'fixAllSafe' -Before $Context.Before -After @($script:LastScan.Results) -Time $Context.Started }
     Update-BatchResult
     Show-ResultsTop
+    Show-BatchFailures -Items $script:BatchSummary.Items
+    if ($Context.Halted -eq 'stopUnconfirmed') { Show-RestartRequired -TitleKey 'fix.block.unconfirmedTitle' -MessageKey 'fix.block.unconfirmedText' }
+    elseif ($Context.Halted -in 'blocked', 'busy', 'gate') { Show-ChangeRefused -State $Context.Halted }
+    Close-WhenStopped
+}
+
+# One dialog at the end of the batch for the fixes that failed: why each one failed, and what to do.
+function Show-BatchFailures {
+    param([object[]]$Items)
+    $failed = @($Items | Where-Object { $_.Outcome -eq 'failed' -and $_.Reason })
+    if (-not $failed.Count) { return }
+    $notes = @(foreach ($item in $failed) {
+            Get-Text -Key 'batch.failedItem' -Arguments @{ title = "@fixes.$($item.FixId).title"; reason = '@' + $script:FixFailureTexts[$item.Reason][1] }
+        })
+    [void](Show-ConfirmDialog -Title (Get-Text -Key 'batch.failedTitle') -Message (Get-Text -Key 'batch.failedText') `
+            -Notes (@($notes) + @(Get-Text -Key 'fix.failedLog')) -ConfirmText (Get-Text -Key 'dialog.ok'))
 }

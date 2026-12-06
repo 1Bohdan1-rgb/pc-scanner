@@ -2,18 +2,30 @@
     REAL check: Security settings (basic security hygiene, Cyber Essentials style). Read-only.
     Facts: Get-SecurityFacts (Security.Collect.ps1). Every fix offered here needs your decision; none is ever
     in "Fix all safe issues" (category 'security' is on the batch never-list in Batch.ps1).
-      sec-0-firewall   effective state of the Domain / Private / Public profiles. All on = OK; some off = Warning,
-                       all off = Critical; off by group policy = Warning (no fix: change the policy);
-                       off but another firewall is active in Windows Security = Info
+      sec-0-firewall   effective state of the Domain / Private / Public profiles. All on = OK. Off while ANOTHER
+                       firewall is active in Windows Security (on - not off, snoozed or expired) = Info, can be "my
+                       setting". Off without one is never "my setting" and is rated by the network category of the
+                       profile, used right now or not: Public (untrusted) off = Critical, only Private / Domain
+                       (trusted) off = Warning. The same when a group policy switches it off (no fix: change the
+                       policy). Its service stopped or removed = every profile off = Critical (no fix: the button
+                       could not work). On a PC that is not in a domain the Domain profile is never used: it does
+                       not count (only it off = OK)
       sec-1-uac        UAC off (EnableLUA 0) = Critical; administrators not asked (ConsentPromptBehaviorAdmin 0) = Warning
-      sec-2-smb1       SMBv1 server on = Critical; SMBv1 client / feature on = Warning
+      sec-2-smb1       SMBv1 server really on (server component enabled AND the server not set to refuse SMB1)
+                       = Critical; SMBv1 client on = Warning; installed but switched off = Info; off / absent = OK.
+                       EnableSMB1Protocol alone is only a setting: without the server component nothing listens
       sec-3-rdp        Remote Desktop off = OK; on with NLA = Info; on without NLA = Warning
-      sec-4-autologon  automatic sign-in with a stored password = Critical; without = Warning;
-                       a password left behind with auto sign-in off = Warning
+      sec-4-autologon  automatic sign-in (AutoAdminLogon 1) with a NON-EMPTY stored password = Critical (may be
+                       accepted as "my setting", with the extra warning: kiosks use it on purpose); without = Warning;
+                       a non-empty password left behind with auto sign-in off = Warning. An empty DefaultPassword
+                       value is nothing. AutoAdminLogon 1 without a stored password while that account signs in with
+                       Windows Hello (PIN / biometrics) = Info, not a Warning: Hello is a secure sign-in, the flag alone
+                       is not an automatic sign-in (a password kept by netplwiz in LSA cannot be seen, so not OK)
       sec-5-builtin    built-in Administrator or Guest enabled = Warning. Disabling is offered only when it cannot
                        lock anyone out (Get-BuiltinAccountBlock in Fix.Run.ps1); otherwise the card says why not
       sec-6-admins     the user at the screen is an administrator (Cyber Essentials: no admin for daily work)
-      sec-7-autorun    AutoRun / AutoPlay not switched off for removable drives and CDs (Cyber Essentials)
+      sec-7-autorun    AutoRun / AutoPlay not switched off for removable drives and CDs (Cyber Essentials): Info -
+                       the Windows default on almost every PC, not a warning on its own
       sec-8-lock       no lock after <= security.screenLockMaxMinutes of inactivity (Cyber Essentials)
       sec-9-remote     remote-access programs installed (AnyDesk, TeamViewer, ...) (Cyber Essentials)
     Profile "home": the Cyber Essentials-only cards (6-9) are Info instead of Warning; the rest is the same.
@@ -29,7 +41,7 @@ $script:SecurityCommands = @{
     Uac       = "Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' | Select-Object EnableLUA, ConsentPromptBehaviorAdmin, PromptOnSecureDesktop"
     Smb1      = "Get-CimInstance Win32_OptionalFeature -Filter ""Name LIKE 'SMB1Protocol%'"" | Select-Object Name, InstallState; Get-SmbServerConfiguration | Select-Object EnableSMB1Protocol"
     Rdp       = "Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections; Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name UserAuthentication"
-    AutoLogon = "`$k = Get-Item 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'; `$k.GetValue('AutoAdminLogon'); `$k.GetValueNames() -contains 'DefaultPassword'"
+    AutoLogon = "`$k = Get-Item 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'; `$k.GetValue('AutoAdminLogon'); (`$k.GetValueNames() -contains 'DefaultPassword') -and ([string]`$k.GetValue('DefaultPassword')).Length -gt 0"
     Builtin   = "Get-LocalUser | Where-Object { `$_.SID -match '-50[01]$' } | Select-Object Enabled, @{ n = 'RID'; e = { `$_.SID.Value.Split('-')[-1] } }"
     Accounts  = "Get-LocalUser | Select-Object Enabled, @{ n = 'RID'; e = { `$_.SID.Value.Split('-')[-1] } }"
     Admins    = 'Get-LocalGroupMember -SID S-1-5-32-544 | Select-Object ObjectClass, PrincipalSource'
@@ -58,7 +70,7 @@ $script:RemoteToolPatterns = [ordered]@{
     'GoTo Resolve / GoToAssist'  = 'GoTo Resolve|GoToAssist'
     'BeyondTrust Remote Support' = 'BeyondTrust|Bomgar'
     'DWService'                  = 'DWAgent|DWService'
-    'Atera'                      = 'Atera'
+    'Atera'                      = '^Atera ?Agent\b'
     'NinjaOne'                   = 'NinjaRMM|NinjaOne'
     'Remote Utilities'           = 'Remote Utilities'
 }
@@ -69,10 +81,12 @@ $script:SecurityCeOnlyIds = @('sec-6-admins', 'sec-7-autorun', 'sec-8-lock', 'se
 # NoDriveTypeAutoRun bits that must be set: 0x04 removable drives (USB sticks), 0x20 CD / DVD.
 $script:AutoRunRequiredBits = 0x24
 
+# A name matches only where a word starts: "Atera" is a tool, the letters in "bilateral" are not.
 function Get-RemoteAccessTools {
     param([string[]]$Names)
     @(foreach ($tool in $script:RemoteToolPatterns.Keys) {
-            if (@($Names | Where-Object { $_ -match $script:RemoteToolPatterns[$tool] }).Count) { $tool }
+            $pattern = '(?<![A-Za-z0-9])(?:{0})' -f $script:RemoteToolPatterns[$tool]
+            if (@($Names | Where-Object { $_ -match $pattern }).Count) { $tool }
         })
 }
 
@@ -106,20 +120,29 @@ function ConvertTo-SecurityResults {
     # 0. Windows Firewall
     if ($Facts.Errors['firewall']) { & $failed 'firewall' 'sec-0' }
     else {
-        $profiles = @($Facts.Firewall.Profiles)
+        $all = @($Facts.Firewall.Profiles)
+        # not in a domain: the Domain profile is never used, so it being off changes nothing ($null = not known: counted)
+        $noDomain = $Facts.Firewall.PSObject.Properties['PartOfDomain'] -and $Facts.Firewall.PartOfDomain -eq $false
+        $profiles = @($all | Where-Object { -not ($noDomain -and $_.Name -eq 'Domain') })
+        $domainOffUnused = $noDomain -and @($all | Where-Object { $_.Name -eq 'Domain' -and -not $_.Enabled }).Count
         $off = @($profiles | Where-Object { -not $_.Enabled })
         $other = @($Facts.Firewall.ThirdParty | Where-Object { $_.Active } | ForEach-Object { $_.Name })
+        $stopped = $Facts.Firewall.PSObject.Properties['ServiceStopped'] -and $Facts.Firewall.ServiceStopped
+        $othersUnknown = $Facts.Firewall.PSObject.Properties['ThirdPartyError'] -and $Facts.Firewall.ThirdPartyError
+        $fwLevel = if (@($off | Where-Object { $_.Name -eq 'Public' }).Count) { 'Critical' } else { 'Warning' }          # Public = untrusted
         $fwList = { param($List) if ($List.Count) { New-JoinedTextArg -Keys @($List | ForEach-Object { "sec.fwProfile.$($_.Name)" }) } else { '@sec.none' } }
         $fwArgs = @{
             on     = & $fwList @($profiles | Where-Object { $_.Enabled })
             off    = & $fwList $off
             other  = $(if ($other.Count) { $other -join ', ' } else { '@sec.none' })
+            others = $(if ($othersUnknown) { '@sec.fw.otherUnknown' } else { '@sec.fw.noOther' })
             policy = [bool]@($off | Where-Object { $_.PolicyOff }).Count
         }
-        if (-not $off.Count) { & $new 'sec-0-firewall' 'OK' 'secFirewallOn' $cmd.Firewall $fwArgs }
+        if (-not $off.Count) { & $new 'sec-0-firewall' 'OK' $(if ($domainOffUnused) { 'secFirewallOnNoDomain' } else { 'secFirewallOn' }) $cmd.Firewall $fwArgs }
         elseif ($other.Count) { & $new 'sec-0-firewall' 'Info' 'secFirewallThirdParty' $cmd.Firewall $fwArgs }
-        elseif ($fwArgs.policy) { & $new 'sec-0-firewall' 'Warning' 'secFirewallPolicy' $cmd.Firewall $fwArgs }
-        else { & $new 'sec-0-firewall' $(if ($off.Count -ge $profiles.Count) { 'Critical' } else { 'Warning' }) 'secFirewallOff' $cmd.Firewall $fwArgs }
+        elseif ($stopped) { & $new 'sec-0-firewall' $fwLevel 'secFirewallStopped' $cmd.Firewall $fwArgs }
+        elseif ($fwArgs.policy) { & $new 'sec-0-firewall' $fwLevel 'secFirewallPolicy' $cmd.Firewall $fwArgs }
+        else { & $new 'sec-0-firewall' $fwLevel 'secFirewallOff' $cmd.Firewall $fwArgs }
     }
 
     # 1. UAC
@@ -137,13 +160,19 @@ function ConvertTo-SecurityResults {
     if ($Facts.Errors['smb1']) { & $failed 'smb1' 'sec-2' }
     else {
         $smb = $Facts.Smb1
-        $server = $smb.ServerConfig -eq $true -or $smb.Server -eq 1
-        $client = $smb.Client -eq 1 -or $smb.Feature -eq 1
+        # is the server component there? (older Windows has only the SMB1Protocol feature; $null = list not readable)
+        $serverInstalled = if ($null -ne $smb.Server) { $smb.Server -eq 1 } elseif ($null -ne $smb.Feature) { $smb.Feature -eq 1 } else { $null }
+        # really on = the component is there and the server is not set to refuse SMB1. Without a readable feature
+        # list (e.g. Windows Server) the server's own setting decides.
+        $server = if ($null -eq $serverInstalled) { $smb.ServerConfig -eq $true } else { $serverInstalled -and $smb.ServerConfig -ne $false }
+        $client = $smb.Client -eq 1 -or ($null -eq $smb.Client -and $smb.Feature -eq 1)
+        $installed = @($smb.Feature, $smb.Client, $smb.Server) -contains 1
         if ($server) { & $new 'sec-2-smb1' 'Critical' 'secSmb1Server' $cmd.Smb1 }
         elseif ($client) { & $new 'sec-2-smb1' 'Warning' 'secSmb1Client' $cmd.Smb1 }
         elseif ($null -eq $smb.Feature -and $null -eq $smb.Client -and $null -eq $smb.Server -and $null -eq $smb.ServerConfig) {
             & $failed 'smb1' 'sec-2' '@sec.smb1Unknown'
         }
+        elseif ($installed) { & $new 'sec-2-smb1' 'Info' 'secSmb1Disabled' $cmd.Smb1 }
         else { & $new 'sec-2-smb1' 'OK' 'secSmb1Off' $cmd.Smb1 }
     }
 
@@ -156,10 +185,14 @@ function ConvertTo-SecurityResults {
     # 4. automatic sign-in
     if ($Facts.Errors['autologon']) { & $failed 'autologon' 'sec-4' }
     else {
-        $auto = $Facts.AutoLogon
-        if ($auto.Enabled -and $auto.PasswordStored) { & $new 'sec-4-autologon' 'Critical' 'secAutoLogonPassword' $cmd.AutoLogon }
+        $auto = $Facts.AutoLogon      # PasswordStored: a NON-EMPTY DefaultPassword ($null = size not readable: not assumed)
+        if ($auto.Enabled -and $auto.PasswordStored -eq $true) { & $new 'sec-4-autologon' 'Critical' 'secAutoLogonPassword' $cmd.AutoLogon }
+        # the flag, no password in the registry, and the account signs in with Windows Hello: a secure sign-in
+        elseif ($auto.Enabled -and $auto.PasswordStored -eq $false -and $auto.PSObject.Properties['Hello'] -and $auto.Hello -eq $true) {
+            & $new 'sec-4-autologon' 'Info' 'secAutoLogonHello' $cmd.AutoLogon
+        }
         elseif ($auto.Enabled) { & $new 'sec-4-autologon' 'Warning' 'secAutoLogon' $cmd.AutoLogon }
-        elseif ($auto.PasswordStored) { & $new 'sec-4-autologon' 'Warning' 'secAutoLogonLeftover' $cmd.AutoLogon }
+        elseif ($auto.PasswordStored -eq $true) { & $new 'sec-4-autologon' 'Warning' 'secAutoLogonLeftover' $cmd.AutoLogon }
         else { & $new 'sec-4-autologon' 'OK' 'secAutoLogonOff' $cmd.AutoLogon }
     }
 
@@ -209,7 +242,8 @@ function ConvertTo-SecurityResults {
         $policyOff = $null -ne $value -and ($value -band $script:AutoRunRequiredBits) -eq $script:AutoRunRequiredBits
         if ($policyOff) { & $new 'sec-7-autorun' 'OK' 'secAutoRunOff' $cmd.AutoRun @{ source = '@sec.autoRunSource.policy' } }
         elseif ($autoRun.DisableAutoplay) { & $new 'sec-7-autorun' 'OK' 'secAutoRunOff' $cmd.AutoRun @{ source = '@sec.autoRunSource.user' } }
-        else { & $new 'sec-7-autorun' 'Warning' 'secAutoRunOn' $cmd.AutoRun }
+        # the Windows default on almost every PC: for information, not a warning on its own
+        else { & $new 'sec-7-autorun' 'Info' 'secAutoRunOn' $cmd.AutoRun }
     }
 
     # 8. lock after inactivity
@@ -217,7 +251,10 @@ function ConvertTo-SecurityResults {
     else {
         $lock = Get-LockSeconds -Lock $Facts.Lock
         $limit = [double]$script:SecurityLimits.LockMaxMinutes
-        if (-not $lock) { & $new 'sec-8-lock' 'Warning' 'secLockNone' $cmd.Lock @{ limit = $limit } }
+        # no lock found, but the sleep setting (or its "lock on wake") could not be read: not checked, not "no lock"
+        $sleepUnread = $null -eq $Facts.Lock.SleepSec -or ([int]$Facts.Lock.SleepSec -gt 0 -and $null -eq $Facts.Lock.WakeLock)
+        if (-not $lock -and $sleepUnread) { New-CheckFailedResult -CheckId 'security' -Id 'sec-8-error' -PartKey 'sec.part.lock' -Message '@sec.unreadable.lock' -Command $cmd.Lock }
+        elseif (-not $lock) { & $new 'sec-8-lock' 'Warning' 'secLockNone' $cmd.Lock @{ limit = $limit } }
         else {
             $lockArgs = @{ minutes = [double][math]::Round($lock.Seconds / 60, 1); limit = $limit; source = "@sec.lockSource.$($lock.Source)" }
             if ($lock.Seconds -le $limit * 60) { & $new 'sec-8-lock' 'OK' 'secLockOn' $cmd.Lock $lockArgs }

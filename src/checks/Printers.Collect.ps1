@@ -5,6 +5,25 @@
 
 # Built-in "software" printers (save to PDF / XPS / OneNote, fax): installed on almost every PC,
 # not real printers. Recognised by port or driver.
+# A printer reached over the network (shared on a server, WSD, a TCP/IP port, IPP): offline away from its network.
+function Test-NetworkPrinter {
+    param([string]$PortName, [string]$Type, [string]$Name)
+    if ($Type -eq 'Connection' -or $Name -like '\\*') { return $true }
+    $PortName -match '^(WSD|IP_|TCP|\\\\|https?:)' -or $PortName -match '^\d{1,3}(\.\d{1,3}){3}(_\d+)?$'
+}
+
+# 'away' = a domain PC on no network Windows recognises as the domain's (NLA); 'office' = on it; $null = not a
+# domain PC or not known.
+function Get-WorkNetworkState {
+    try {
+        if (-not [bool](Get-CimInstance -ClassName Win32_ComputerSystem -Property PartOfDomain -ErrorAction Stop).PartOfDomain) { return $null }
+        $profiles = @(Get-NetConnectionProfile -ErrorAction Stop)
+    }
+    catch { return $null }
+    if (-not $profiles.Count) { return $null }
+    if (@($profiles | Where-Object { [string]$_.NetworkCategory -eq 'DomainAuthenticated' }).Count) { 'office' } else { 'away' }
+}
+
 function Test-VirtualPrinter {
     param([string]$PortName, [string]$DriverName)
     if ($PortName -match '^(PORTPROMPT:|nul:|SHRFAX:|FILE:|XPSPort:)$' -or $PortName -match 'OneNote') { return $true }
@@ -22,8 +41,9 @@ function Get-PrinterFacts {
         Service = $null; ServiceError = $null
         Printers = @(); PrintersError = $null; FromRegistry = $false
         Jobs = @(); JobsError = $null; JobsSkipped = @()
-        Now = Get-Date
+        Now = Get-Date; WorkNetwork = $null
     }
+    $facts.WorkNetwork = Get-WorkNetworkState
     try {
         $s = Get-Service -Name Spooler -ErrorAction Stop
         $facts.Service = [pscustomobject]@{ Status = [string]$s.Status; StartType = [string]$s.StartType }
@@ -41,6 +61,7 @@ function Get-PrinterFacts {
                     Offline   = [bool]($wmi -and $wmi.WorkOffline) -or [string]$_.PrinterStatus -eq 'Offline'
                     IsDefault = [bool]($wmi -and $wmi.Default)
                     IsVirtual = Test-VirtualPrinter -PortName ([string]$_.PortName) -DriverName ([string]$_.DriverName)
+                    IsNetwork = Test-NetworkPrinter -PortName ([string]$_.PortName) -Type ([string]$_.Type) -Name $name
                 }
             })
     }

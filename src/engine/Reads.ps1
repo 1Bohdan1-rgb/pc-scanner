@@ -245,51 +245,141 @@ function Get-OneDriveProcesses {
         })
 }
 
-# The ONLY folders "Clear browser cache" touches: these cache folders in each browser profile (Default, Profile N).
+# The ONLY folders "Clear browser cache" touches: the named cache folders in each browser profile.
 # Cookies, passwords, history, bookmarks, extensions and the rest of the profile are never touched.
-$BrowserInfo = @{
-    edge   = @{ Name = 'Microsoft Edge'; Data = 'Microsoft\Edge\User Data'; Process = 'msedge' }
-    chrome = @{ Name = 'Google Chrome'; Data = 'Google\Chrome\User Data'; Process = 'chrome' }
+#   Home    the folder that says this user has used the browser (missing = the browser is skipped, no error)
+#   Places  where profiles live: Base 'Local' = the user's AppData\Local, 'Roaming' = AppData\Roaming;
+#           Folders = the cache folders emptied in each profile there
+#   Profiles  profile folder names (regex); SideProfiles = also every folder in _side_profiles (Opera)
+# Firefox: ONLY AppData\Local\Mozilla\Firefox\Profiles\* - the Roaming profile (passwords, cookies, history,
+# bookmarks) is never listed. Opera / Opera GX: profile in Roaming, the HTTP cache in Local; each its own folder.
+# Opera and Opera GX share the process name: they are told apart by the folder opera.exe runs from
+# (Get-BrowserProcesses); when that folder is not known, both count as open (nothing is cleaned in use).
+# The kinds are also an allowlist (ValidateSet) in Clear-BrowserCache - keep the same order and names there.
+$ChromiumProfiles = '^(Default|Profile \d+)$'
+$ChromiumCache = @('Cache', 'Code Cache', 'GPUCache')
+$BrowserInfo = [ordered]@{
+    edge    = @{ Name = 'Microsoft Edge'; Process = 'msedge'; Home = @('Local', 'Microsoft\Edge\User Data'); Profiles = $ChromiumProfiles
+        Places = @(@{ Base = 'Local'; Path = 'Microsoft\Edge\User Data'; Folders = $ChromiumCache }) }
+    chrome  = @{ Name = 'Google Chrome'; Process = 'chrome'; Home = @('Local', 'Google\Chrome\User Data'); Profiles = $ChromiumProfiles
+        Places = @(@{ Base = 'Local'; Path = 'Google\Chrome\User Data'; Folders = $ChromiumCache }) }
+    firefox = @{ Name = 'Mozilla Firefox'; Process = 'firefox'; Home = @('Local', 'Mozilla\Firefox\Profiles'); Profiles = '.'
+        Places = @(@{ Base = 'Local'; Path = 'Mozilla\Firefox\Profiles'; Folders = @('cache2', 'startupCache') }) }
+    opera   = @{ Name = 'Opera'; Process = 'opera'; Home = @('Roaming', 'Opera Software\Opera Stable'); Profiles = $ChromiumProfiles; SideProfiles = $true
+        Places = @(@{ Base = 'Local'; Path = 'Opera Software\Opera Stable'; Folders = @('Cache', 'System Cache') }
+                   @{ Base = 'Roaming'; Path = 'Opera Software\Opera Stable'; Folders = @('Code Cache', 'GPUCache') }) }
+    operagx = @{ Name = 'Opera GX'; Process = 'opera'; Home = @('Roaming', 'Opera Software\Opera GX Stable'); Profiles = $ChromiumProfiles; SideProfiles = $true
+        Places = @(@{ Base = 'Local'; Path = 'Opera Software\Opera GX Stable'; Folders = @('Cache', 'System Cache') }
+                   @{ Base = 'Roaming'; Path = 'Opera Software\Opera GX Stable'; Folders = @('Code Cache', 'GPUCache') }) }
+    brave   = @{ Name = 'Brave'; Process = 'brave'; Home = @('Local', 'BraveSoftware\Brave-Browser\User Data'); Profiles = $ChromiumProfiles
+        Places = @(@{ Base = 'Local'; Path = 'BraveSoftware\Brave-Browser\User Data'; Folders = $ChromiumCache }) }
 }
 
-$BrowserCacheFolders = @('Cache', 'Code Cache', 'GPUCache')
+# The user's AppData\Local ('Local') or AppData\Roaming ('Roaming'), or $null.
+function Get-BrowserBaseFolder {
+    param([Parameter(Mandatory)][ValidateSet('Local', 'Roaming')][string]$Base, [Parameter(Mandatory)]$User)
+    Get-UserShellFolder -User $User -Name $(if ($Base -eq 'Local') { 'Local AppData' } else { 'AppData' })
+}
 
-# The browser's "User Data" folder of the signed-in user, or $null when this user never used the browser.
+# The browser's home folder of the signed-in user, or $null when this user never used the browser.
 function Get-BrowserDataFolder {
-    param([Parameter(Mandatory)][ValidateSet('edge', 'chrome')][string]$Kind, [Parameter(Mandatory)]$User)
-    $local = Get-UserShellFolder -User $User -Name 'Local AppData'
-    if (-not $local) { return $null }
-    $folder = Join-Path $local $BrowserInfo[$Kind].Data
+    param([Parameter(Mandatory)][ValidateScript({ $BrowserInfo.Contains($_) })][string]$Kind, [Parameter(Mandatory)]$User)
+    $base = Get-BrowserBaseFolder -Base $BrowserInfo[$Kind].Home[0] -User $User
+    if (-not $base) { return $null }
+    $folder = Join-Path $base $BrowserInfo[$Kind].Home[1]
     if ([IO.Directory]::Exists($folder)) { $folder } else { $null }
 }
 
 function Get-BrowserCacheRoots {
-    param([Parameter(Mandatory)][ValidateSet('edge', 'chrome')][string]$Kind, [Parameter(Mandatory)]$User)
-    $local = Get-UserShellFolder -User $User -Name 'Local AppData'
-    $data = Get-BrowserDataFolder -Kind $Kind -User $User
-    if (-not $data) { return }
-    foreach ($profileDir in @((New-Object IO.DirectoryInfo $data).GetDirectories() | Where-Object { $_.Name -match '^(Default|Profile \d+)$' })) {
-        foreach ($name in $BrowserCacheFolders) {
-            $full = [IO.Path]::GetFullPath((Join-Path $profileDir.FullName $name)).TrimEnd('\')
-            # the folder itself and every folder up to the user's AppData\Local must be real folders
-            if ([IO.Directory]::Exists($full) -and (Test-NoLinkOnPath -Path (Join-Path $full 'x') -Roots @($local))) { $full }
+    param([Parameter(Mandatory)][ValidateScript({ $BrowserInfo.Contains($_) })][string]$Kind, [Parameter(Mandatory)]$User)
+    $info = $BrowserInfo[$Kind]
+    if (-not (Get-BrowserDataFolder -Kind $Kind -User $User)) { return }
+    foreach ($place in $info.Places) {
+        $base = Get-BrowserBaseFolder -Base $place.Base -User $User
+        if (-not $base) { continue }
+        $data = Join-Path $base $place.Path
+        if (-not [IO.Directory]::Exists($data)) { continue }
+        $profiles = @((New-Object IO.DirectoryInfo $data).GetDirectories() | Where-Object { $_.Name -match $info.Profiles -and $_.Name -ne '_side_profiles' })
+        $side = Join-Path $data '_side_profiles'
+        if ($info.SideProfiles -and [IO.Directory]::Exists($side)) { $profiles += @((New-Object IO.DirectoryInfo $side).GetDirectories()) }
+        foreach ($profileDir in $profiles) {
+            foreach ($name in $place.Folders) {
+                $full = [IO.Path]::GetFullPath((Join-Path $profileDir.FullName $name)).TrimEnd('\')
+                # the folder itself and every folder up to the user's AppData\Local (or \Roaming) must be real folders
+                if ([IO.Directory]::Exists($full) -and (Test-NoLinkOnPath -Path (Join-Path $full 'x') -Roots @($base))) { $full }
+            }
         }
     }
 }
 
-# Bytes per browser for the scan and the choice dialog: @{ edge; chrome } ($null = not used by this user).
+# Bytes per browser for the scan and the choice dialog: @{ edge; chrome; ... } ($null = not used by this user).
 function Measure-BrowserCache {
     param($User = (Get-SignedInUser))
     $sizes = [ordered]@{}
-    foreach ($kind in 'edge', 'chrome') {
+    foreach ($kind in $BrowserInfo.Keys) {
         $sizes[$kind] = if (Get-BrowserDataFolder -Kind $kind -User $User) { [long](Measure-FolderBytes -Roots @(Get-BrowserCacheRoots -Kind $kind -User $User)) } else { $null }
     }
     [pscustomobject]$sizes
 }
 
+# Install folders of Opera / Opera GX from the Uninstall entries: @{ <folder> = 'opera' | 'operagx' }.
+# DisplayName "Opera Stable <version>" / "Opera GX Stable <version>", InstallLocation = the folder of opera.exe.
+function Get-OperaInstallFolders {
+    $folders = @{}
+    foreach ($root in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall') {
+        foreach ($key in @(Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
+            $name = [string]$key.GetValue('DisplayName'); $location = [string]$key.GetValue('InstallLocation')
+            $kind = if ($name -match '^Opera GX') { 'operagx' } elseif ($name -match '^Opera Stable') { 'opera' } else { $null }
+            if (-not $kind -or -not $location) { continue }
+            try { $folders[[IO.Path]::GetFullPath($location).TrimEnd('\')] = $kind } catch { }
+        }
+    }
+    $folders
+}
+
+# 'opera' / 'operagx' for the opera.exe at $Path, $null = not known. The folder of the exe (or its parent, when the
+# exe sits in a version folder such as 139.0.6053.38): an Uninstall InstallLocation first, else the default
+# folder names "Opera GX" / "Opera" (%LOCALAPPDATA%\Programs\...). Pure apart from GetFullPath.
+function Get-OperaKindFromPath {
+    param([string]$Path, [hashtable]$InstallFolders = @{})
+    if (-not $Path) { return $null }
+    try { $dir = [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($Path)) } catch { return $null }
+    if (-not $dir) { return $null }
+    $dir = $dir.TrimEnd('\')
+    $candidates = @($dir)
+    if ([IO.Path]::GetFileName($dir) -match '^\d+(\.\d+)+$') { $candidates += ([IO.Path]::GetDirectoryName($dir)).TrimEnd('\') }
+    foreach ($folder in $candidates) {
+        if ($InstallFolders.ContainsKey($folder)) { return $InstallFolders[$folder] }
+        switch ([IO.Path]::GetFileName($folder)) { 'Opera GX' { return 'operagx' } 'Opera' { return 'opera' } }
+    }
+    $null
+}
+
+# Full path of a process's exe, or $null when Windows does not say (no rights, the process ended).
+function Get-BrowserProcessPath {
+    param($Process)
+    $path = $null
+    try { $path = [string]$Process.Path } catch { }
+    if (-not $path -and $Process.Id) {
+        try { $path = [string](Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$([int]$Process.Id)" -ErrorAction Stop).ExecutablePath } catch { }
+    }
+    $path
+}
+
 # The browser of THIS Windows session (the user at the screen): Edge also runs without a window (startup boost).
+# Opera and Opera GX share opera.exe: a process counts for the one whose folder it runs from; a process whose folder
+# is not known counts for BOTH (never clean a cache that may be in use).
 function Get-BrowserProcesses {
-    param([Parameter(Mandatory)][ValidateSet('edge', 'chrome')][string]$Kind)
+    param([Parameter(Mandatory)][ValidateScript({ $BrowserInfo.Contains($_) })][string]$Kind)
     $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
-    @(Get-Process -Name $BrowserInfo[$Kind].Process -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+    $all = @(Get-Process -Name $BrowserInfo[$Kind].Process -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+    if ($Kind -notin 'opera', 'operagx' -or -not $all.Count) { return $all }
+    $folders = Get-OperaInstallFolders
+    @($all | Where-Object { $owner = Get-OperaKindFromPath -Path (Get-BrowserProcessPath -Process $_) -InstallFolders $folders; -not $owner -or $owner -eq $Kind })
+}
+
+# The browsers open in this Windows session, in $BrowserInfo order (the choice dialog and the check before the run).
+function Get-RunningBrowserKinds {
+    foreach ($kind in $BrowserInfo.Keys) { if (@(Get-BrowserProcesses -Kind $kind).Count) { $kind } }
 }

@@ -3,7 +3,7 @@
 #>
 
 # Start-Service does nothing if w32time already runs; w32tm /resync then asks the time source now.
-New-FixDefinition -Id 'syncTime' -CheckId 'time' -Risk low -NeedsAdmin -BatchSafe `
+New-FixDefinition -Id 'syncTime' -Tier 'free' -Reversal noUndo -CheckId 'time' -Risk low -NeedsAdmin -BatchSafe `
     -ExpectedMs 5000 -TimeoutMs 60000 -RecheckDelayMs 1000 `
     -Steps @(
         @{ Cmdlet = 'Start-Service'; Parameters = @{ Name = 'w32time' } }
@@ -12,7 +12,7 @@ New-FixDefinition -Id 'syncTime' -CheckId 'time' -Risk low -NeedsAdmin -BatchSaf
     -OfferedFor @('timeOffsetWarn', 'timeOffsetBad')
 
 # Group policy exists only on domain members (domain or hybrid joined): hidden everywhere else.
-New-FixDefinition -Id 'refreshPolicy' -CheckId 'identity' -Risk low -NeedsAdmin -BatchSafe `
+New-FixDefinition -Id 'refreshPolicy' -Tier 'pro' -Reversal noUndo -CheckId 'identity' -Risk low -NeedsAdmin -BatchSafe `
     -ExpectedMs 30000 -TimeoutMs 180000 `
     -Steps @(@{ File = 'gpupdate.exe'; Args = @('/force') }) `
     -OfferedFor @('joinDomain', 'joinHybrid', 'joinChannelBroken') -AnySeverity `

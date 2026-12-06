@@ -1,6 +1,7 @@
 ﻿<#
     Updates, the part that goes on the network. Runs in a BACKGROUND runspace (Start-BackgroundJob), so it uses only
-    built-in cmdlets and .NET. What it decides is in Update.ps1; the helper that replaces the files is Updater.ps1.
+    built-in cmdlets and .NET. What it decides is in Update.ps1; the checks a new version must pass are in
+    Update.Verify.ps1 (loaded with this file); the helper that replaces the files is Updater.ps1.
 
     Only GitHub's own addresses, only over TLS 1.2 or newer, and Windows checks the certificate as for any https site:
     nothing here touches that check. Every failure is an exception the caller turns into "no update", never a dialog.
@@ -33,7 +34,7 @@ function Get-LatestRelease {
 }
 
 # Downloads the release's ZIP to $Path, reporting bytes into $Progress (a synchronized hashtable the window reads).
-# Checks the size, and the SHA-256 GitHub gives for the file when it gives one. Throws on any failure, and leaves no file.
+# Checks the size and the SHA-256 the release gives for the file (required). Throws on any failure, and leaves no file.
 function Save-ReleaseZip {
     param(
         [Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Path, [string]$Sha256, [long]$ExpectedBytes = 0,
@@ -41,6 +42,8 @@ function Save-ReleaseZip {
     )
     Enable-UpdateTls
     if ($ExpectedBytes -gt $script:UpdateMaxZipBytes) { throw 'The release file is too large.' }
+    # never a download that cannot be checked
+    if ($Sha256 -notmatch '^[0-9a-fA-F]{64}$') { throw '[nohash] The release gives no SHA-256 for its file: it cannot be checked.' }
     $request = [Net.WebRequest]::Create($Url)
     $request.Timeout = $script:UpdateTimeoutMs
     if ($request -is [Net.HttpWebRequest]) { $request.UserAgent = "PC-Scanner/$AppVersion"; $request.AllowAutoRedirect = $true }
@@ -63,7 +66,7 @@ function Save-ReleaseZip {
         }
         [void]$sha.TransformFinalBlock((New-Object byte[] 0), 0, 0)
         $actual = ([BitConverter]::ToString($sha.Hash) -replace '-', '').ToLowerInvariant()
-        if ($Sha256 -and $actual -ne $Sha256.ToLowerInvariant()) { throw 'The downloaded file is not the one GitHub describes (SHA-256 differs).' }
+        if ($actual -ne $Sha256.ToLowerInvariant()) { throw '[hash] The downloaded file is not the one the release describes (SHA-256 differs).' }
         $file.Dispose(); $file = $null
         $actual
     }
@@ -77,5 +80,67 @@ function Save-ReleaseZip {
         if ($stream) { $stream.Dispose() }
         if ($response) { $response.Dispose() }
         $sha.Dispose()
+    }
+}
+
+# The SHA-256 a release's checksum file ("<zip name>.sha256", as sha256sum writes it) gives for $FileName. Small file
+# only. Throws "[nohash]" when there is none in it.
+function Get-ReleaseChecksum {
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$FileName, [string]$AppVersion = '0')
+    Enable-UpdateTls
+    $request = [Net.WebRequest]::Create($Url)
+    $request.Timeout = $script:UpdateTimeoutMs
+    if ($request -is [Net.HttpWebRequest]) { $request.UserAgent = "PC-Scanner/$AppVersion"; $request.AllowAutoRedirect = $true }
+    $response = $request.GetResponse()
+    try {
+        $reader = New-Object IO.StreamReader($response.GetResponseStream())
+        $buffer = New-Object char[] 65536
+        $text = New-Object string($buffer, 0, $reader.ReadBlock($buffer, 0, $buffer.Length))
+        $reader.Dispose()
+    }
+    finally { $response.Dispose() }
+    $lines = @($text -split "`r?`n" | Where-Object { $_ -match '^\s*([0-9a-fA-F]{64})\b' })
+    foreach ($line in $lines) {
+        if ($line -match '^\s*([0-9a-fA-F]{64})\s+\*?(.+?)\s*$' -and $Matches[2] -eq $FileName) { return $Matches[1].ToLowerInvariant() }
+    }
+    if ($lines.Count -eq 1 -and $lines[0] -match '^\s*([0-9a-fA-F]{64})\s*$') { return $Matches[1].ToLowerInvariant() }
+    throw "[nohash] The release's checksum file has no SHA-256 for $FileName."
+}
+
+# The whole download, in the background while PC Scanner is still open. Nothing is installed here, and on any failure
+# nothing is kept:
+#   1. the SHA-256 the release gives: GitHub's own for the file and / or the release's checksum file. None = stop;
+#      two that differ = stop
+#   2. the ZIP, checked against it (Save-ReleaseZip)
+#   3. unpacked into $Folder\unpacked, refusing paths that leave it (Expand-UpdateZip), and PC Scanner found in it
+#   4. the signatures (Test-UpdateSignatures): -EnforceSignature = one that is not valid stops it, and with
+#      -ExpectedThumbprint one signed with another certificate too
+# Returns Sha256, Source (the unpacked program, for the helper) and Signatures.
+function Save-VerifiedUpdate {
+    param(
+        [Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Folder, [Parameter(Mandatory)][string]$FileName,
+        [string]$Sha256, [string]$ShaUrl, [long]$ExpectedBytes = 0, [hashtable]$Progress = @{}, [string]$AppVersion = '0', [bool]$EnforceSignature,
+        [string]$ExpectedThumbprint
+    )
+    $zip = Join-Path $Folder 'release.zip'
+    $unpacked = Join-Path $Folder 'unpacked'
+    try {
+        $expected = if ($Sha256) { $Sha256.ToLowerInvariant() } else { $null }
+        if ($ShaUrl) {
+            $listed = Get-ReleaseChecksum -Url $ShaUrl -FileName $FileName -AppVersion $AppVersion
+            if ($expected -and $listed -ne $expected) { throw '[hash] The release gives two different SHA-256 checksums for its file.' }
+            $expected = $listed
+        }
+        if (-not $expected) { throw '[nohash] The release gives no SHA-256 for its file: it cannot be checked.' }
+        $actual = Save-ReleaseZip -Url $Url -Path $zip -Sha256 $expected -ExpectedBytes $ExpectedBytes -Progress $Progress -AppVersion $AppVersion
+        Expand-UpdateZip -Zip $zip -Destination $unpacked
+        $source = Find-UpdateSource -Folder $unpacked
+        $signatures = Test-UpdateSignatures -Folder $source -Enforce:$EnforceSignature -Thumbprint $ExpectedThumbprint
+        [pscustomobject]@{ Sha256 = $actual; Source = $source; Signatures = $signatures }
+    }
+    catch {
+        Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $unpacked -Recurse -Force -ErrorAction SilentlyContinue
+        throw
     }
 }

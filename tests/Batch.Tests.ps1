@@ -6,7 +6,7 @@ function New-Card { param($Id, $CheckId, $TextKey, $Severity = 'Warning', $TextA
 Describe 'Fix all safe issues: which fixes are "safe"' {
     It 'exactly these allowlisted fixes are safe' {
         $safe = @($script:FixRegistry.Values | Where-Object { Test-FixBatchSafe -Fix $_ } | ForEach-Object Id | Sort-Object)
-        ($safe -join ',') | Should Be 'clearPrintQueue,defenderQuickScan,defenderRealtime,defenderSignatures,flushDns,refreshPolicy,restartAudio,restartWuService,scanHardware,syncTime'
+        ($safe -join ',') | Should Be 'defenderSignatures,flushDns,refreshPolicy,restartAudio,restartWuService,scanHardware,syncTime'
     }
     $never = @(
         @{ Id = 'repairSystem';  Why = 'DISM + SFC: too long, needs a restart' }
@@ -16,7 +16,6 @@ Describe 'Fix all safe issues: which fixes are "safe"' {
         @{ Id = 'batteryReport'; Why = 'Report tool, fixes nothing' }
         @{ Id = 'clearTeamsCache'; Why = 'closes Teams, needs a choice of what to delete' }
         @{ Id = 'outlookSafeMode'; Why = 'Open tool, starts Outlook' }
-        @{ Id = 'openMailProfiles'; Why = 'Open tool, fixes nothing' }
         @{ Id = 'enableFirewall'; Why = 'can block Remote Desktop, printers and business apps' }
         @{ Id = 'disableSmb1'; Why = 'can break old NAS / scanners, needs a restart' }
         @{ Id = 'disableBuiltinAdmin'; Why = 'changes accounts (lockout risk)' }
@@ -55,8 +54,8 @@ Describe 'Fix all safe issues: the plan' {
     )
     It 'Work PC: safe fixes in the batch, the rest under "Needs your decision"' {
         $plan = Get-FixPlan -Results $results
-        (@($plan.Safe | ForEach-Object { $_.Fix.Id } | Sort-Object) -join ',') | Should Be 'defenderQuickScan,defenderSignatures,flushDns,refreshPolicy,syncTime'
-        (@($plan.Decide | ForEach-Object { $_.Fix.Id } | Sort-Object) -join ',') | Should Be 'freeDiskSpace,renewIp,repairSystem,resetNetworkStack'
+        (@($plan.Safe | ForEach-Object { $_.Fix.Id } | Sort-Object) -join ',') | Should Be 'defenderSignatures,flushDns,refreshPolicy,syncTime'
+        (@($plan.Decide | ForEach-Object { $_.Fix.Id } | Sort-Object) -join ',') | Should Be 'defenderQuickScan,freeDiskSpace,renewIp,repairSystem,resetNetworkStack'
     }
     It 'order follows the cards (in the app: most severe first)' {
         $sorted = Sort-ScanResults -Results $results
@@ -100,9 +99,9 @@ Describe 'Fix all safe issues: result per fix' {
     )
     It 'command failed = Failed (even if the card looks fine now)' { Get-BatchItemOutcome -RunSucceeded $false -ResultIds @('a') -FreshResults $fresh | Should Be 'failed' }
     It 'card now OK = Fixed' { Get-BatchItemOutcome -RunSucceeded $true -ResultIds @('a') -FreshResults $fresh | Should Be 'fixed' }
-    It 'card gone after the re-check = Fixed' { Get-BatchItemOutcome -RunSucceeded $true -ResultIds @('zzz') -FreshResults $fresh | Should Be 'fixed' }
+    It 'card gone after a re-check that read everything = Fixed' { Get-BatchItemOutcome -RunSucceeded $true -ResultIds @('zzz') -FreshResults @($fresh | Where-Object { $_.Severity -ne 'Unknown' }) | Should Be 'fixed' }
     It 'card still Critical = Still a problem' { Get-BatchItemOutcome -RunSucceeded $true -ResultIds @('b') -FreshResults $fresh | Should Be 'still' }
-    It 'card could not be re-checked = Still a problem (not claimed as fixed)' { Get-BatchItemOutcome -RunSucceeded $true -ResultIds @('c') -FreshResults $fresh | Should Be 'still' }
+    It 'card could not be re-checked = Not verified (neither fixed nor still a problem)' { Get-BatchItemOutcome -RunSucceeded $true -ResultIds @('c') -FreshResults $fresh | Should Be 'unverified' }
     It 'one of two cards still bad = Still a problem' { Get-BatchItemOutcome -RunSucceeded $true -ResultIds @('a', 'b') -FreshResults $fresh | Should Be 'still' }
     It 'totals count each outcome' {
         $t = Get-BatchTotals -Items @([pscustomobject]@{ Outcome = 'fixed' }, [pscustomobject]@{ Outcome = 'fixed' }, [pscustomobject]@{ Outcome = 'still' }, [pscustomobject]@{ Outcome = 'failed' })
@@ -118,21 +117,21 @@ Describe 'Fix all safe issues: result per fix' {
         try {
             $lines = @(Get-BatchTicketLines)
             $lines.Count | Should Be 3
-            $lines[0] | Should Be 'FIX ALL SAFE ISSUES (12:00, 2 min 10 s): fixed 1, still a problem 0, failed 1'
+            $lines[0] | Should Be 'FIX ALL SAFE ISSUES (12:00, 2 min 10 s): fixed 1, still a problem 0, failed 1, not verified 0'
             $lines[2] | Should Be '- Failed ❌ Sync time now (w32tm /resync), exit code 1'
         }
         finally { $script:BatchSummary = $null }
     }
 }
 
-Describe 'Scan type labels show the real time' {
+Describe 'The scan''s time shows the real time' {
     foreach ($lang in 'en', 'uk') {
-        It "$lang : Quick and Full are seconds, not minutes" {
+        It "$lang : the one scan is seconds, not minutes" {
             Set-Language -Code $lang
             try {
-                foreach ($key in 'scan.quickTime', 'scan.fullTime') { Get-Text -Key $key | Should Not Match 'min|хв|30\+|2.5' }
-                Get-Text -Key 'scan.quickTime' | Should Match '20'
-                Get-Text -Key 'scan.fullTime' | Should Match '30'
+                foreach ($key in 'scan.time', 'scan.hint') { Get-Text -Key $key | Should Not Match 'min\b|хв|30\+|2.5' }
+                Get-Text -Key 'scan.time' | Should Match '30'
+                Get-Text -Key 'scan.hint' -Arguments @{ count = 24 } | Should Match '30'
             }
             finally { Set-Language -Code 'en' }
         }
@@ -140,6 +139,236 @@ Describe 'Scan type labels show the real time' {
     It 'the window has no hard-coded scan time (it always uses the language file)' {
         $xaml = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'src\ui\MainWindow.xaml') -Raw -Encoding UTF8
         $xaml | Should Not Match '30\+|2.5 min|\bmin\b'
-        $xaml | Should Match 'DynamicResource scan.quickTime'
+        $xaml | Should Match 'x:Name="ScanHint"'          # filled from the language file (Update-ScanHint)
+    }
+}
+
+Describe '"Needs your decision": people are told plainly that no reinstall is needed' {
+    It 'the reassurance exists in both languages and says Windows need not be reinstalled' {
+        Get-Text -Key 'batch.decideCalm' | Should Match 'no need to reinstall Windows'
+        Get-Text -Key 'batch.noteDecide' -Arguments @{ list = 'X' } | Should Match 'no need to reinstall Windows'
+        Set-Language -Code 'uk'
+        try {
+            Get-Text -Key 'batch.decideCalm' | Should Match 'Перевстановлювати Windows не потрібно'
+            Get-Text -Key 'batch.noteDecide' -Arguments @{ list = 'X' } | Should Match 'перевстановлювати Windows не потрібно'
+        }
+        finally { Set-Language -Code 'en' }
+    }
+    It 'the "Needs your decision" panel shows it, right under its title' {
+        Add-Type -AssemblyName PresentationFramework
+        $saved = $script:UI
+        $script:UI = Import-Xaml -Path $script:Paths.MainXaml
+        try {
+            Update-UiStrings
+            $script:UI.DecideCalm.Text | Should Match 'no need to reinstall Windows'
+            $panel = $script:UI.DecidePanel.Child
+            $panel.Children.IndexOf($script:UI.DecideCalm) | Should Be 1
+            $panel.Children.IndexOf($script:UI.DecideButtons) | Should BeGreaterThan 1
+        }
+        finally { $script:UI = $saved }
+    }
+    It 'the "Fix all safe issues" dialog says it too when something is left for you' {
+        $safe = [pscustomobject]@{ Fix = $script:FixRegistry['flushDns']; ResultIds = @('net-x') }
+        $decide = [pscustomobject]@{ Fix = $script:FixRegistry['renewIp']; ResultIds = @('net-y') }
+        Mock Get-CurrentFixPlan { [pscustomobject]@{ Safe = @($safe); Decide = @($decide) } }
+        Mock Test-IsAdmin { $true }
+        Mock Test-ViewOnlyBlocksFix { $false }
+        Mock Write-ActionLog { }
+        Mock Show-ConfirmDialog { $script:CapturedNotes = @($Notes); $false }
+        $script:CapturedNotes = @()
+        Invoke-FixAll
+        ($script:CapturedNotes -join "`n") | Should Match 'You can solve them later one by one, right here; there is no need to reinstall Windows'
+    }
+    It 'no card with a fix that needs your decision tells you to reinstall Windows as the next step' {
+        $keys = @($script:FixRegistry.Values | Where-Object { $_.Kind -eq 'Fix' -and -not (Test-FixBatchSafe -Fix $_) } | ForEach-Object { $_.OfferedFor } | Select-Object -Unique)
+        $keys.Count | Should BeGreaterThan 10
+        foreach ($code in 'en', 'uk') {
+            Set-Language -Code $code
+            try {
+                foreach ($key in $keys) {
+                    $next = Get-Text -Key "result.$key.next"
+                    $next | Should Not Match '(?i)reinstall|re-install|перевстанов'
+                }
+            }
+            finally { Set-Language -Code 'en' }
+        }
+    }
+    It 'the component store card: the repair button first, and a repair install keeps files and programs' {
+        $card = New-Card 'sys-1' 'integrity' 'sysBroken' -Severity Critical -TextArgs @{ state = 'damaged' }
+        Get-ResultText $card 'next' | Should Match '^First try'
+        Get-ResultText $card 'next' | Should Match 'keeps files and programs'
+        Get-ResultText $card 'why' | Should Match 'files, programs and settings stay'
+    }
+    It 'the built-in account card names a concrete step for each case' {
+        $steps = @(Get-ResultText (New-Card 'sec-5-builtin' 'security' 'secBuiltinOn' -TextArgs @{ which = 'x'; blocked = '' }) 'steps')
+        $steps.Count | Should Be 3
+        $steps[2] | Should Match 'create another administrator account'
+    }
+}
+
+Describe '"Fix selected": tick the safe fixes to apply' {
+    $entry = { param($Id, $ResultId) [pscustomobject]@{ Fix = $script:FixRegistry[$Id]; ResultIds = @($ResultId) } }
+    $plan = [pscustomobject]@{
+        Safe   = @((& $entry 'flushDns' 'net-dns'), (& $entry 'syncTime' 'time-1'), (& $entry 'restartAudio' 'aud-1'))
+        Decide = @((& $entry 'renewIp' 'net-ip'), (& $entry 'enableCrashDumps' 'stab-5'))
+    }
+
+    It 'the chosen subset only; ids outside the safe plan (decision / restart) are ignored' {
+        $sub = Get-SelectedFixPlan -Plan $plan -Selected @('syncTime', 'renewIp', 'enableCrashDumps', 'nosuchfix')
+        @($sub.Safe | ForEach-Object { $_.Fix.Id }) -join ',' | Should Be 'syncTime'
+        @($sub.Decide).Count | Should Be 2
+        @((Get-SelectedFixPlan -Plan $plan -Selected @()).Safe).Count | Should Be 0
+    }
+    It 'the counter and the master box: none / some / all' {
+        $none = Get-FixSelectionState -Plan $plan -Selected @()
+        $none.Count | Should Be 0
+        $none.Master | Should Be $false
+        $some = Get-FixSelectionState -Plan $plan -Selected @('flushDns', 'renewIp')
+        $some.Count | Should Be 1
+        $some.Total | Should Be 3
+        $some.Master | Should Be $null
+        $all = Get-FixSelectionState -Plan $plan -Selected @('flushDns', 'syncTime', 'restartAudio')
+        $all.All | Should Be $true
+        $all.Master | Should Be $true
+    }
+
+    Context 'the run: the same path as "Fix all safe issues"' {
+        Mock Get-CurrentFixPlan { $plan }
+        Mock Test-IsAdmin { $true }
+        Mock Test-ViewOnlyBlocksFix { $false }
+        Mock Write-ActionLog { }
+        Mock Set-ToolsResult { }
+        Mock Update-BatchResult { }
+        Mock Hide-FixCompare { }
+        Mock Set-FixBusy { }
+        Mock Start-BatchNext { }
+        Mock Show-ConfirmDialog { $script:DialogTitle = $Title; $script:DialogChecks = @($Checks | ForEach-Object { $_.Value }); $true }
+        Mock Start-RestorePoint { $script:RestoreContext = $Context }
+        $saved = @{ Last = $script:LastScan; Handled = $script:RestorePointHandled; Busy = $script:FixInProgress; Scanning = $script:IsScanning }
+        $script:LastScan = [pscustomobject]@{ Context = $null; Results = @(); Profile = 'work' }
+        $script:FixInProgress = $false
+        $script:IsScanning = $false
+        $run = {
+            param([string[]]$Only, [switch]$All)
+            $script:RestorePointHandled = $false
+            $script:RestoreContext = $null
+            $script:DialogChecks = @()
+            $script:DialogTitle = $null
+            if ($All) { Invoke-FixAll } else { Invoke-FixAll -Only $Only }
+        }
+        try {
+            It '"Fix selected" applies only the ticked fixes, after a restore point' {
+                & $run -Only @('flushDns', 'restartAudio')
+                $script:DialogChecks -join ',' | Should Be 'flushDns,restartAudio'
+                $script:DialogTitle | Should Be 'Fix selected (2)?'
+                @($script:RestoreContext.Items | ForEach-Object { $_.Fix.Id }) -join ',' | Should Be 'flushDns,restartAudio'
+                Assert-MockCalled Start-RestorePoint -Exactly 1 -Scope It
+            }
+            It '"Fix all safe issues" = every safe fix' {
+                & $run -All
+                $script:DialogChecks -join ',' | Should Be 'flushDns,syncTime,restartAudio'
+                $script:DialogTitle | Should Be 'Fix all safe issues (3)?'
+                @($script:RestoreContext.Items).Count | Should Be 3
+                Assert-MockCalled Start-RestorePoint -Exactly 1 -Scope It
+            }
+            It 'a fix that needs a decision or a restart never runs, even if its id is passed' {
+                & $run -Only @('renewIp', 'enableCrashDumps', 'syncTime')
+                @($script:RestoreContext.Items | ForEach-Object { $_.Fix.Id }) -join ',' | Should Be 'syncTime'
+                & $run -Only @('renewIp', 'enableCrashDumps')
+                $script:RestoreContext | Should BeNullOrEmpty
+            }
+            It 'nothing ticked = nothing runs' {
+                & $run -Only @()
+                $script:RestoreContext | Should BeNullOrEmpty
+                Assert-MockCalled Show-ConfirmDialog -Exactly 0 -Scope It
+            }
+        }
+        finally {
+            $script:LastScan = $saved.Last
+            $script:RestorePointHandled = $saved.Handled
+            $script:FixInProgress = $saved.Busy
+            $script:IsScanning = $saved.Scanning
+        }
+    }
+
+    Context 'the "Safe fixes" card on the real window' {
+        Add-Type -AssemblyName PresentationFramework
+        Mock Get-CurrentFixPlan { $plan }
+        $saved = @{ UI = $script:UI; Last = $script:LastScan; Busy = $script:FixInProgress; Scanning = $script:IsScanning }
+        $script:UI = Import-Xaml -Path $script:Paths.MainXaml
+        Update-UiStrings
+        $script:LastScan = [pscustomobject]@{ Context = $null; Results = @(); Profile = 'work' }
+        $script:FixInProgress = $false
+        $script:IsScanning = $false
+        $script:UI.PermissionCheck.IsChecked = $true
+        $ui = $script:UI
+        try {
+            It 'after a scan nothing is ticked: "Fix selected (0)" is off and the hint says what to do' {
+                Reset-BatchSelection
+                Update-BatchButton
+                $ui.SafeFixesPanel.Visibility | Should Be 'Visible'
+                @($ui.SafeFixesList.Children | ForEach-Object { $_.Tag }) -join ',' | Should Be 'flushDns,syncTime,restartAudio'
+                @($ui.SafeFixesList.Children | Where-Object { $_.IsChecked }).Count | Should Be 0
+                $ui.FixSelectedText.Text | Should Be 'Fix selected (0)'
+                $ui.FixSelectedButton.IsEnabled | Should Be $false
+                $ui.FixSelectedHint.Visibility | Should Be 'Visible'
+                $ui.FixSelectedHint.Text | Should Be 'Tick the items you want to apply.'
+                $ui.SafeFixesAll.IsChecked | Should Be $false
+                $ui.SafeFixesAllText.Text | Should Be 'Select all'
+            }
+            It 'ticking a row updates N, turns the button on and hides the hint' {
+                $ui.SafeFixesList.Children[1].IsChecked = $true
+                $ui.FixSelectedText.Text | Should Be 'Fix selected (1)'
+                $ui.FixSelectedButton.IsEnabled | Should Be $true
+                $ui.FixSelectedHint.Visibility | Should Be 'Collapsed'
+                $ui.SafeFixesAll.IsChecked | Should Be $null
+                Get-BatchSelectedIds | Should Be 'syncTime'
+            }
+            It 'the master box ticks all, then clears all' {
+                Switch-AllSafeFixes
+                @($ui.SafeFixesList.Children | Where-Object { $_.IsChecked }).Count | Should Be 3
+                $ui.FixSelectedText.Text | Should Be 'Fix selected (3)'
+                $ui.SafeFixesAll.IsChecked | Should Be $true
+                $ui.SafeFixesAllText.Text | Should Be 'Clear all'
+                Switch-AllSafeFixes
+                @($ui.SafeFixesList.Children | Where-Object { $_.IsChecked }).Count | Should Be 0
+                $ui.FixSelectedButton.IsEnabled | Should Be $false
+                $ui.FixSelectedHint.Visibility | Should Be 'Visible'
+                $ui.SafeFixesAllText.Text | Should Be 'Select all'
+            }
+            It 'no fix that needs a decision or a restart gets a tick box' {
+                @($ui.SafeFixesList.Children | Where-Object { $_.Tag -in 'renewIp', 'enableCrashDumps' }).Count | Should Be 0
+                @($ui.DecideButtons.Children | ForEach-Object { $_.Tag.FixId }) -join ',' | Should Be 'renewIp,enableCrashDumps'
+            }
+            It 'each row shows what the fix does, and its exact command on hover' {
+                $row = $ui.SafeFixesList.Children[0]
+                $row.Content.Children[0].Text | Should Be (Get-Text -Key 'fixes.flushDns.title')
+                [string]$row.ToolTip | Should Match 'ipconfig'
+            }
+            It 'the ticks survive a re-draw, and a new scan clears them' {
+                $ui.SafeFixesList.Children[0].IsChecked = $true
+                Update-BatchButton
+                $ui.SafeFixesList.Children[0].IsChecked | Should Be $true
+                Clear-ScanResults
+                @(Get-BatchSelectedIds).Count | Should Be 0
+            }
+            It 'the texts exist in both languages' {
+                Set-Language -Code 'uk'
+                try {
+                    Get-Text -Key 'batch.selectHint' | Should Match '^Відмітьте пункти, які застосувати\.$'
+                    Get-Text -Key 'batch.selectAll' | Should Match '^Відмітити всі$'
+                    Get-Text -Key 'batch.selectNone' | Should Match '^Зняти всі$'
+                    Get-Text -Key 'batch.fixSelected' -Arguments @{ count = 2 } | Should Match '^Виправити вибране \(2\)$'
+                }
+                finally { Set-Language -Code 'en' }
+            }
+        }
+        finally {
+            $script:UI = $saved.UI
+            $script:LastScan = $saved.Last
+            $script:FixInProgress = $saved.Busy
+            $script:IsScanning = $saved.Scanning
+            Reset-BatchSelection
+        }
     }
 }

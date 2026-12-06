@@ -27,25 +27,52 @@ function ConvertTo-NullableInt {
     $null
 }
 
+# mpssvc ("Windows Defender Firewall"): 'Running', 'Stopped', ... 'absent' = removed; $null = not readable.
+function Get-FirewallServiceState {
+    try { [string](Get-Service -Name mpssvc -ErrorAction Stop).Status }
+    catch { if ($_.FullyQualifiedErrorId -like 'NoServiceFoundForGivenName*') { 'absent' } else { $null } }
+}
+
+# Windows' own firewall, should it register itself: never "another" firewall.
+function Test-WindowsFirewallProduct {
+    param([string]$Name, [string]$Path)
+    return ($Path -like 'windowsdefender*' -or $Name -in 'Windows Firewall', 'Windows Defender Firewall', 'Microsoft Defender Firewall')
+}
+
 # Effective state of each firewall profile (ActiveStore = local settings + group policy) and whether a
 # policy switches it off; other firewalls registered in Windows Security (their product names only).
+# Service stopped or removed: every profile is off, whatever its setting says (and cannot even be read).
 function Get-FirewallFacts {
-    $profiles = @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop | ForEach-Object {
-            $policyName = if ([string]$_.Name -eq 'Private') { 'PrivateProfile' } else { '{0}Profile' -f $_.Name }
-            [pscustomobject]@{
-                Name      = [string]$_.Name
-                Enabled   = [string]$_.Enabled -eq 'True'
-                PolicyOff = (ConvertTo-NullableInt (Get-SecurityRegValue -Path "$SecurityFirewallPolicyKey\$policyName" -Name 'EnableFirewall')) -eq 0
-            }
-        })
+    $serviceStopped = (Get-FirewallServiceState) -in 'Stopped', 'absent'
+    $profiles = if ($serviceStopped) {
+        @('Domain', 'Private', 'Public' | ForEach-Object { [pscustomobject]@{ Name = $_; Enabled = $false; PolicyOff = $false } })
+    }
+    else {
+        @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop | ForEach-Object {
+                $policyName = if ([string]$_.Name -eq 'Private') { 'PrivateProfile' } else { '{0}Profile' -f $_.Name }
+                [pscustomobject]@{
+                    Name      = [string]$_.Name
+                    Enabled   = [string]$_.Enabled -eq 'True'
+                    PolicyOff = (ConvertTo-NullableInt (Get-SecurityRegValue -Path "$SecurityFirewallPolicyKey\$policyName" -Name 'EnableFirewall')) -eq 0
+                }
+            })
+    }
+    if (-not @($profiles).Count) { throw 'Windows reported no firewall profile.' }          # nothing reported is not "on"
     $thirdParty = @()
+    $thirdPartyError = $null
     try {
-        # productState: bits 12-15 = 1 when the product is switched on
+        # productState, bits 12-15: 0 off, 1 on, 2 snoozed, 3 expired - only "on" protects.
+        # Microsoft does NOT document this bit layout officially (only the four states, WSC_SECURITY_PRODUCT_STATE): it is
+        # taken from the community and checked on the development PC, where only "on" could be seen (Defender = 0x061100).
         $thirdParty = @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName FirewallProduct -ErrorAction Stop |
+                Where-Object { -not (Test-WindowsFirewallProduct -Name ([string]$_.displayName) -Path ([string]$_.pathToSignedProductExe)) } |
                 ForEach-Object { [pscustomobject]@{ Name = [string]$_.displayName; Active = (([int]$_.productState -shr 12) -band 0xF) -eq 1 } })
     }
-    catch { }        # Windows Server has no Security Center: no third-party firewall is reported there
-    [pscustomobject]@{ Profiles = $profiles; ThirdParty = $thirdParty }
+    catch { $thirdPartyError = Hide-UserSid $_.Exception.Message }        # Windows Server has no Security Center: not known there, so nothing is excused
+    # in a domain? A PC that is not never uses the Domain profile ($null = not known)
+    $partOfDomain = $null
+    try { $partOfDomain = [bool](Get-CimInstance -ClassName Win32_ComputerSystem -Property PartOfDomain -ErrorAction Stop).PartOfDomain } catch { }
+    [pscustomobject]@{ Profiles = $profiles; ThirdParty = $thirdParty; ThirdPartyError = $thirdPartyError; ServiceStopped = $serviceStopped; PartOfDomain = $partOfDomain }
 }
 
 function Get-UacFacts {
@@ -81,12 +108,73 @@ function Get-RdpFacts {
     }
 }
 
-# AutoAdminLogon is read; for the password only the value NAMES are listed - DefaultPassword is never read.
+# Size in bytes of one registry value, WITHOUT reading its data (RegQueryValueEx with no data buffer).
+# $null = missing or not readable. A REG_SZ holding an empty string is 0 or 2 bytes (the terminating zero).
+function Get-RegistryValueSize {
+    param([Parameter(Mandatory)]$Key, [Parameter(Mandatory)][string]$Name)
+    try {
+        if (-not ('PCScanner.RegValueSize' -as [type])) {
+            Add-Type -Namespace 'PCScanner' -Name 'RegValueSize' -UsingNamespace 'Microsoft.Win32.SafeHandles' -MemberDefinition @'
+[DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+public static extern int RegQueryValueEx(SafeRegistryHandle hKey, string lpValueName, IntPtr lpReserved, out int lpType, IntPtr lpData, ref int lpcbData);
+'@
+        }
+        $type = 0; $size = 0
+        $rc = [PCScanner.RegValueSize]::RegQueryValueEx($Key.Handle, $Name, [IntPtr]::Zero, [ref]$type, [IntPtr]::Zero, [ref]$size)
+        if ($rc -ne 0) { return $null }
+        return $size
+    }
+    catch { return $null }
+}
+
+# The account auto sign-in would use (Winlogon DefaultUserName, else AutoLogonSID) as a SID; $null = not known.
+# The SID never leaves the background worker.
+function Get-AutoLogonAccountSid {
+    param([Parameter(Mandatory)]$Key)
+    $user = [string]$Key.GetValue('DefaultUserName')
+    if ($user) {
+        $domain = [string]$Key.GetValue('DefaultDomainName')
+        foreach ($name in @($(if ($domain) { "$domain\$user" }), $user | Where-Object { $_ })) {
+            try { return ([Security.Principal.NTAccount]$name).Translate([Security.Principal.SecurityIdentifier]).Value } catch { }
+        }
+    }
+    $sid = [string]$Key.GetValue('AutoLogonSID')
+    if ($sid -match '^S-1-5-21-[\d-]+$') { return $sid }
+    $null
+}
+
+# Windows Hello (PIN; face and fingerprint need a PIN too) is set up for this account: the PIN credential provider
+# keeps a key per account. Readable without Administrator rights; nothing of the PIN is read.
+function Test-WindowsHelloAccount {
+    param([Parameter(Mandatory)][string]$Sid)
+    Test-Path -LiteralPath "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\{D6886603-9D2F-4EB2-B667-1971041FA96B}\$Sid"
+}
+
+# AutoAdminLogon is read. The password is NEVER read: only whether the DefaultPassword value exists and how many
+# bytes it holds, so an empty value left behind is not taken for a stored password.
+#   PasswordStored  $true = a non-empty password is stored; $false = none or empty; $null = size not readable
+#   Hello           only with AutoAdminLogon 1: $true = that account signs in with Windows Hello (PIN / biometrics),
+#                   so the flag alone is not an automatic sign-in; $false = no Hello; $null = not known
 function Get-AutoLogonFacts {
     $key = Get-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -ErrorAction Stop
+    $stored = $false
+    if (@($key.GetValueNames()) -contains 'DefaultPassword') {
+        $size = Get-RegistryValueSize -Key $key -Name 'DefaultPassword'
+        $stored = if ($null -eq $size) { $null } else { $size -gt 2 }
+    }
+    $enabled = [string]$key.GetValue('AutoAdminLogon') -eq '1'
+    $hello = $null
+    if ($enabled) {
+        try {
+            $sid = Get-AutoLogonAccountSid -Key $key
+            if ($sid) { $hello = [bool](Test-WindowsHelloAccount -Sid $sid) }
+        }
+        catch { $hello = $null }
+    }
     [pscustomobject]@{
-        Enabled        = [string]$key.GetValue('AutoAdminLogon') -eq '1'
-        PasswordStored = @($key.GetValueNames()) -contains 'DefaultPassword'
+        Enabled        = $enabled
+        PasswordStored = $stored
+        Hello          = $hello
     }
 }
 

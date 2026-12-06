@@ -25,10 +25,10 @@ Describe 'Performance: limits from thresholds.json' {
         @{ Name = 'uptime 6.9 days = OK';        Facts = { New-PerfFacts -UptimeDays 6.9 };   Id = 'perf-1-uptime'; Expected = 'OK' }
         @{ Name = 'uptime 7.1 days = Warning';   Facts = { New-PerfFacts -UptimeDays 7.1 };   Id = 'perf-1-uptime'; Expected = 'Warning' }
         @{ Name = 'RAM 84% = OK';                Facts = { New-PerfFacts -UsedPercent 84 };   Id = 'perf-2-ram'; Expected = 'OK' }
-        @{ Name = 'RAM 86% = Warning';           Facts = { New-PerfFacts -UsedPercent 86 };   Id = 'perf-2-ram'; Expected = 'Warning' }
-        @{ Name = 'RAM 96% = Critical';          Facts = { New-PerfFacts -UsedPercent 96 };   Id = 'perf-2-ram'; Expected = 'Critical' }
+        @{ Name = 'RAM 86% once = Info (one measurement)'; Facts = { New-PerfFacts -UsedPercent 86 }; Id = 'perf-2-ram'; Expected = 'Info' }
+        @{ Name = 'RAM 96% once = Info (one measurement, never Critical)'; Facts = { New-PerfFacts -UsedPercent 96 }; Id = 'perf-2-ram'; Expected = 'Info' }
         @{ Name = 'CPU 84% = OK';                Facts = { New-PerfFacts -Cpu 84 };           Id = 'perf-3-cpu'; Expected = 'OK' }
-        @{ Name = 'CPU 86% = Warning';           Facts = { New-PerfFacts -Cpu 86 };           Id = 'perf-3-cpu'; Expected = 'Warning' }
+        @{ Name = 'CPU 86% = Info (a few seconds, may be temporary)'; Facts = { New-PerfFacts -Cpu 86 }; Id = 'perf-3-cpu'; Expected = 'Info' }
         @{ Name = '25 enabled startup items = OK';      Facts = { New-PerfFacts -Startup @(1..25 | ForEach-Object { New-StartupItem "App$_" }) }; Id = 'perf-4-startup'; Expected = 'OK' }
         @{ Name = '26 enabled startup items = Warning'; Facts = { New-PerfFacts -Startup @(1..26 | ForEach-Object { New-StartupItem "App$_" }) }; Id = 'perf-4-startup'; Expected = 'Warning' }
         @{ Name = 'Store apps count: 20 + 6 = Warning'; Facts = { New-PerfFacts -Startup @((1..20 | ForEach-Object { New-StartupItem "App$_" }) + (1..6 | ForEach-Object { New-StartupItem "Store$_" -Location 'Store-App' })) }; Id = 'perf-4-startup'; Expected = 'Warning' }

@@ -260,25 +260,31 @@ function Select-TopCpuPrograms {
         Where-Object { $_.Percent -gt 0 } | Sort-Object Percent -Descending | Select-Object -First $Count)
 }
 
-# Size of the two temp folders, at most 3 s; Partial = not everything could be read (e.g. without admin).
+# Size of the two temp folders, at most 3 s; Partial = not everything could be read. Denied = because access was refused
+# (Partial without it: the time ran out or another error - nothing to do with rights).
 function Measure-TempSize {
     param($User = (Get-SignedInUser))
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $bytes = [long]0; $partial = $false
+    $bytes = [long]0; $partial = $false; $denied = $false
     $local = Get-UserShellFolder -User $User -Name 'Local AppData'
     foreach ($root in @($(if ($local) { Join-Path $local 'Temp' }), (Join-Path $env:windir 'Temp') | Where-Object { $_ })) {
         $stack = New-Object System.Collections.Generic.Stack[IO.DirectoryInfo]
         if ([IO.Directory]::Exists($root)) { $stack.Push((New-Object IO.DirectoryInfo $root)) }
         while ($stack.Count) {
             if ($clock.ElapsedMilliseconds -gt 3000) { $partial = $true; break }
-            try { $entries = @($stack.Pop().EnumerateFileSystemInfos()) } catch { $partial = $true; continue }
+            try { $entries = @($stack.Pop().EnumerateFileSystemInfos()) }
+            catch {
+                $partial = $true
+                if ($_.Exception.GetBaseException() -is [UnauthorizedAccessException]) { $denied = $true }
+                continue
+            }
             foreach ($entry in $entries) {
                 if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
                 if ($entry -is [IO.DirectoryInfo]) { $stack.Push($entry) } else { $bytes += $entry.Length }
             }
         }
     }
-    [pscustomobject]@{ Bytes = $bytes; Partial = $partial }
+    [pscustomobject]@{ Bytes = $bytes; Partial = $partial; Denied = $denied }
 }
 
 # The Fast Startup switch, whether hibernation exists (Fast Startup needs it) and a group policy, as numbers / yes-no.
@@ -294,18 +300,45 @@ function Get-FastStartupFacts {
     }
 }
 
+# The last time the PC was switched on with Fast Startup (Kernel-Boot 27, boot type 1 = "hybrid boot"): with Fast
+# Startup a shut down saves Windows like hibernation, so LastBootUpTime does not move. $null = none in the log.
+function Get-LastFastBoot {
+    try {
+        $boots = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Boot'; Id = 27 } -MaxEvents 50 -ErrorAction Stop)
+    }
+    catch {
+        if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { return $null }
+        throw
+    }
+    $fast = @($boots | Where-Object { @($_.Properties).Count -and [int]$_.Properties[0].Value -eq 1 } | Sort-Object TimeCreated -Descending)
+    if ($fast.Count) { $fast[0].TimeCreated } else { $null }
+}
+
+# How often Windows reported running low on memory (Resource-Exhaustion-Detector 2004) in the last -Days. A count only.
+function Get-LowMemoryEventCount {
+    param([int]$Days = 7)
+    try {
+        @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Resource-Exhaustion-Detector'; Id = 2004; StartTime = (Get-Date).AddDays(-$Days) } -MaxEvents 200 -ErrorAction Stop).Count
+    }
+    catch {
+        if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { return 0 }
+        throw
+    }
+}
+
 <#
-    Boot, RAM (+ top 5 by memory), CPU over -SampleSeconds (+ top 5 by CPU), startup items, power plan,
+    Boot, RAM (+ top 5 by memory, + Windows' own low-memory reports), CPU over -SampleSeconds (+ top 5 by CPU), startup items, power plan,
     page file, temp size, Fast Startup. Every part has its own error field, so one failing part does not hide the others.
 #>
 function Get-PerformanceFacts {
-    param([int]$SampleSeconds = 5)
+    param([int]$SampleSeconds = 5, [int]$LowMemoryDays = 7)
     $facts = [pscustomobject]@{
         Now = Get-Date; BootTime = $null; MemoryKB = $null; FreeKB = $null; CommitLimitKB = $null; CommitFreeKB = $null; TopMemory = @()
-        CpuPercent = $null; TopCpu = @(); Startup = @(); PowerPlan = $null; IsLaptop = $false; OnAC = $null
+        LastFastBoot = $null; LowMemoryEvents = $null; CpuPercent = $null; TopCpu = @(); Startup = @(); PowerPlan = $null; IsLaptop = $false; OnAC = $null
         PagefileMB = $null; PagefileAuto = $null; Temp = $null; FastStartup = $null; SystemDrive = $env:SystemDrive; Errors = @{}
     }
     try { $facts.FastStartup = Get-FastStartupFacts } catch { $facts.Errors['faststartup'] = $_.Exception.Message }
+    try { $facts.LastFastBoot = Get-LastFastBoot } catch { $facts.Errors['fastboot'] = $_.Exception.Message }
     try {
         $os = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop
         $facts.BootTime = $os.LastBootUpTime
@@ -313,6 +346,8 @@ function Get-PerformanceFacts {
         $facts.CommitLimitKB = [double]$os.TotalVirtualMemorySize; $facts.CommitFreeKB = [double]$os.FreeVirtualMemory
     }
     catch { $facts.Errors['memory'] = $_.Exception.Message }
+
+    try { $facts.LowMemoryEvents = Get-LowMemoryEventCount -Days $LowMemoryDays } catch { $facts.Errors['lowmemory'] = $_.Exception.Message }
 
     # memory per program (all its processes together): name + MB only
     try { $facts.TopMemory = @(Select-TopMemoryPrograms -Processes @(Get-Process -ErrorAction Stop) -Count 5) }

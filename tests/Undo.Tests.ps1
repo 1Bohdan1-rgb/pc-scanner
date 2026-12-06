@@ -215,7 +215,7 @@ Describe 'Undo changes: the flow' {
         Mock Show-ConfirmDialog { $true }
         Complete-UndoList -Output $listing -ErrorText $null -Context @{}
         Assert-MockCalled Write-ActionLog -Scope It -ParameterFilter { $Result -match '^confirmed by user: System Restore to restore point 16' }
-        Assert-MockCalled Start-BackgroundJob -Times 1 -Exactly -Scope It -ParameterFilter { $Command -eq 'Start-SystemRestore' -and $Parameters.Sequence -eq 16 }
+        Assert-MockCalled Start-BackgroundJob -Times 1 -Exactly -Scope It -ParameterFilter { $Command -eq 'Invoke-ContainedSystemRestore' -and $Parameters.Sequence -eq 16 }
         Stop-UndoFlow
     }
     It 'Windows refused: said plainly and logged as failed' {

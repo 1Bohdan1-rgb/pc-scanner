@@ -19,7 +19,7 @@ function New-SecurityFacts {
         [object]$EnableLua = 1, [object]$Consent = 5,
         [object]$Smb1Feature = 2, [object]$Smb1Client = 2, [object]$Smb1Server = 2, [object]$Smb1Config = $false,
         [bool]$Rdp = $false, [bool]$Nla = $true, [bool]$NlaPolicy = $false,
-        [bool]$AutoLogon = $false, [bool]$PasswordStored = $false,
+        [bool]$AutoLogon = $false, [bool]$PasswordStored = $false, [object]$Hello = $null,
         $Accounts = (New-AccountFacts -ConsoleAdmin $false),
         [object]$AutoRunMachine = 255, [object]$AutoRunUser = $null, [bool]$DisableAutoplay = $false,
         [object]$InactivitySec = 600, $Saver = $null, [object]$SleepSec = 0, [object]$WakeLock = 1,
@@ -34,7 +34,7 @@ function New-SecurityFacts {
         Uac       = [pscustomobject]@{ EnableLUA = $EnableLua; ConsentPromptBehaviorAdmin = $Consent; PromptOnSecureDesktop = 1 }
         Smb1      = [pscustomobject]@{ Feature = $Smb1Feature; Client = $Smb1Client; Server = $Smb1Server; ServerConfig = $Smb1Config }
         Rdp       = [pscustomobject]@{ Enabled = $Rdp; Nla = $Nla; NlaPolicy = $NlaPolicy }
-        AutoLogon = [pscustomobject]@{ Enabled = $AutoLogon; PasswordStored = $PasswordStored }
+        AutoLogon = [pscustomobject]@{ Enabled = $AutoLogon; PasswordStored = $PasswordStored; Hello = $Hello }
         Accounts  = $Accounts
         AutoRun   = [pscustomobject]@{ Machine = $AutoRunMachine; User = $AutoRunUser; DisableAutoplay = $DisableAutoplay }
         Lock      = [pscustomobject]@{ InactivitySec = $InactivitySec; Saver = $Saver; SaverPolicy = $false; SleepSec = $SleepSec; WakeLock = $WakeLock }
@@ -63,10 +63,13 @@ Describe 'Security: Windows Firewall' {
         Set-Language -Code 'uk'
         try { Get-ResultText $card 'summary' | Should Be 'Увімкнено: Домен, Приватна, Загальнодоступна' } finally { Set-Language -Code 'en' }
     }
-    It 'one profile off = Warning, "Turn on Windows Firewall" offered' {
-        $facts = New-SecurityFacts -Firewall @($true, $true, $false)
-        (Get-Sec $facts 'sec-0-firewall').Severity | Should Be 'Warning'
-        Get-SecFixes $facts 'sec-0-firewall' | Should Be 'enableFirewall'
+    It 'Public off = Critical, only Private off = Warning; "Turn on Windows Firewall" offered for both' {
+        $public = New-SecurityFacts -Firewall @($true, $true, $false)
+        (Get-Sec $public 'sec-0-firewall').Severity | Should Be 'Critical'
+        Get-SecFixes $public 'sec-0-firewall' | Should Be 'enableFirewall'
+        $private = New-SecurityFacts -Firewall @($true, $false, $true)
+        (Get-Sec $private 'sec-0-firewall').Severity | Should Be 'Warning'
+        Get-SecFixes $private 'sec-0-firewall' | Should Be 'enableFirewall'
     }
     It 'all profiles off = Critical' { (Get-Sec (New-SecurityFacts -Firewall @($false, $false, $false)) 'sec-0-firewall').Severity | Should Be 'Critical' }
     It 'off, but another firewall is active = Info, nothing offered' {
@@ -80,7 +83,7 @@ Describe 'Security: Windows Firewall' {
         $facts = New-SecurityFacts -Firewall @($false, $false, $false) -ThirdParty @([pscustomobject]@{ Name = 'Old Firewall'; Active = $false })
         (Get-Sec $facts 'sec-0-firewall').TextKey | Should Be 'secFirewallOff'
     }
-    It 'off by group policy = Warning, no fix (the policy would switch it off again)' {
+    It 'off by group policy = rated like any other off, no fix (the policy would switch it off again)' {
         $facts = New-SecurityFacts -Firewall @($false, $true, $true) -PolicyOff $true
         (Get-Sec $facts 'sec-0-firewall').TextKey | Should Be 'secFirewallPolicy'
         Get-SecFixes $facts 'sec-0-firewall' | Should Be ''
@@ -116,7 +119,33 @@ Describe 'Security: SMBv1' {
         (Get-Sec $facts 'sec-2-smb1').Severity | Should Be 'Warning'
         Get-SecFixes $facts 'sec-2-smb1' | Should Be 'disableSmb1'
     }
-    It 'server on = Critical' { (Get-Sec (New-SecurityFacts -Smb1Feature 1 -Smb1Server 1) 'sec-2-smb1').Severity | Should Be 'Critical' }
+    It 'server on = Critical (server component enabled, server accepts SMB1)' { (Get-Sec (New-SecurityFacts -Smb1Feature 1 -Smb1Server 1 -Smb1Config $true) 'sec-2-smb1').Severity | Should Be 'Critical' }
+    It 'server component enabled, setting not readable = Critical (the component is really on)' {
+        (Get-Sec (New-SecurityFacts -Smb1Feature 1 -Smb1Server 1 -Smb1Config $null) 'sec-2-smb1').Severity | Should Be 'Critical'
+    }
+    It 'server component installed, but the server refuses SMB1 (EnableSMB1Protocol off) = Info "installed, switched off", not Critical' {
+        $card = Get-Sec (New-SecurityFacts -Smb1Feature 1 -Smb1Server 1 -Smb1Config $false) 'sec-2-smb1'
+        $card.Severity | Should Be 'Info'
+        $card.TextKey | Should Be 'secSmb1Disabled'
+        Get-HealthScore -Results @($card) | Should Be 100
+    }
+    It 'EnableSMB1Protocol on, but the server component disabled / removed = not Critical (nothing listens)' {
+        foreach ($state in 2, 3) {
+            $card = Get-Sec (New-SecurityFacts -Smb1Feature $state -Smb1Client $state -Smb1Server $state -Smb1Config $true) 'sec-2-smb1'
+            $card.Severity | Should Be 'OK'
+            $card.TextKey | Should Be 'secSmb1Off'
+        }
+    }
+    It 'SMB1 feature disabled (installed, state 2) = OK' {
+        (Get-Sec (New-SecurityFacts -Smb1Feature 2 -Smb1Client 2 -Smb1Server 2) 'sec-2-smb1').Severity | Should Be 'OK'
+    }
+    It 'client only, server setting on but server component disabled = Warning (client), not Critical' {
+        (Get-Sec (New-SecurityFacts -Smb1Feature 1 -Smb1Client 1 -Smb1Server 2 -Smb1Config $true) 'sec-2-smb1').Severity | Should Be 'Warning'
+    }
+    It 'older Windows (only the SMB1Protocol feature): enabled and server accepts SMB1 = Critical; server refuses = client Warning' {
+        (Get-Sec (New-SecurityFacts -Smb1Feature 1 -Smb1Client $null -Smb1Server $null -Smb1Config $true) 'sec-2-smb1').Severity | Should Be 'Critical'
+        (Get-Sec (New-SecurityFacts -Smb1Feature 1 -Smb1Client $null -Smb1Server $null -Smb1Config $false) 'sec-2-smb1').Severity | Should Be 'Warning'
+    }
     It 'server configuration on (feature list empty, e.g. Windows Server) = Critical' {
         (Get-Sec (New-SecurityFacts -Smb1Feature $null -Smb1Client $null -Smb1Server $null -Smb1Config $true) 'sec-2-smb1').Severity | Should Be 'Critical'
     }
@@ -166,6 +195,116 @@ Describe 'Security: automatic sign-in' {
             $card.TextKey | Should Be $c.Key
             Get-SecFixes $facts 'sec-4-autologon' | Should Be $(if ($c.Expected -eq 'OK') { '' } else { 'removeAutoLogon' })
         }
+    }
+    It 'password size not readable ($null) is never taken for a stored password: auto sign-in on = Warning, off = OK' {
+        $facts = New-SecurityFacts -AutoLogon $true; $facts.AutoLogon.PasswordStored = $null
+        (Get-Sec $facts 'sec-4-autologon').Severity | Should Be 'Warning'
+        $facts = New-SecurityFacts -AutoLogon $false; $facts.AutoLogon.PasswordStored = $null
+        (Get-Sec $facts 'sec-4-autologon').Severity | Should Be 'OK'
+    }
+    It 'Windows Hello (PIN / biometrics) with the AutoAdminLogon flag and no stored password = Info, not a Warning (en and uk)' {
+        $facts = New-SecurityFacts -AutoLogon $true -PasswordStored $false -Hello $true
+        $card = Get-Sec $facts 'sec-4-autologon'
+        $card.Severity | Should Be 'Info'
+        $card.TextKey | Should Be 'secAutoLogonHello'
+        Get-ResultText $card 'title' | Should Be 'Sign-in with Windows Hello (PIN / biometrics)'
+        Get-HealthScore -Results @($card) | Should Be 100
+        Get-SecFixes $facts 'sec-4-autologon' | Should Be ''       # Info: no fix button (fixes are offered on problems only)
+        Get-ResultText $card 'next' | Should Not Match 'tool:'
+        Set-Language -Code 'uk'
+        try { Get-ResultText $card 'title' | Should Be 'Вхід через Windows Hello (PIN / біометрія)' } finally { Set-Language -Code 'en' }
+    }
+    It 'real problem: auto sign-in with a stored password stays Critical, also with Windows Hello' {
+        (Get-Sec (New-SecurityFacts -AutoLogon $true -PasswordStored $true -Hello $true) 'sec-4-autologon').Severity | Should Be 'Critical'
+    }
+    It 'real problem: auto sign-in without Hello, or Hello not known, stays a Warning' {
+        (Get-Sec (New-SecurityFacts -AutoLogon $true -Hello $false) 'sec-4-autologon').Severity | Should Be 'Warning'
+        (Get-Sec (New-SecurityFacts -AutoLogon $true -Hello $null) 'sec-4-autologon').Severity | Should Be 'Warning'
+        $facts = New-SecurityFacts -AutoLogon $true -Hello $true; $facts.AutoLogon.PasswordStored = $null     # password size not readable
+        (Get-Sec $facts 'sec-4-autologon').Severity | Should Be 'Warning'
+    }
+    It 'Windows Hello without the AutoAdminLogon flag = OK, as before' {
+        (Get-Sec (New-SecurityFacts -AutoLogon $false -Hello $true) 'sec-4-autologon').TextKey | Should Be 'secAutoLogonOff'
+    }
+    It 'facts from an older scan without Hello = as before (Warning)' {
+        $facts = New-SecurityFacts -AutoLogon $true
+        $facts.AutoLogon = [pscustomobject]@{ Enabled = $true; PasswordStored = $false }
+        (Get-Sec $facts 'sec-4-autologon').Severity | Should Be 'Warning'
+    }
+    It 'real auto sign-in with a password (a kiosk) can be accepted as "my setting" - with the extra warning' {
+        $card = Get-Sec (New-SecurityFacts -AutoLogon $true -PasswordStored $true) 'sec-4-autologon'
+        $card.Source = 'Live'
+        Test-CanAcknowledge -Result $card | Should Be $true
+        Test-AcknowledgeNeedsWarning -Result $card | Should Be $true
+    }
+}
+
+Describe 'Security: auto sign-in collector reads only the SIZE of DefaultPassword, never the password' {
+    function New-WinlogonKey { param([string]$Auto, [string[]]$Names)
+        $k = [pscustomobject]@{ Auto = $Auto; Names = $Names }
+        $k | Add-Member -MemberType ScriptMethod -Name GetValue -Value { param($n) if ($n -eq 'AutoAdminLogon') { $this.Auto } else { throw "read of $n" } }
+        $k | Add-Member -MemberType ScriptMethod -Name GetValueNames -Value { $this.Names } -PassThru
+    }
+    $cases = @(
+        @{ Name = 'AutoAdminLogon 1 + empty DefaultPassword (2 bytes) = no password stored, Warning, not Critical'; Auto = '1'; Names = @('AutoAdminLogon', 'DefaultPassword'); Size = 2; Stored = $false; Expected = 'Warning' }
+        @{ Name = 'AutoAdminLogon 1 + empty DefaultPassword (0 bytes) = Warning';                                    Auto = '1'; Names = @('AutoAdminLogon', 'DefaultPassword'); Size = 0; Stored = $false; Expected = 'Warning' }
+        @{ Name = 'AutoAdminLogon 0 + empty DefaultPassword left behind = OK, nothing to fix';                       Auto = '0'; Names = @('AutoAdminLogon', 'DefaultPassword'); Size = 2; Stored = $false; Expected = 'OK' }
+        @{ Name = 'AutoAdminLogon 1 + non-empty DefaultPassword = Critical (real auto sign-in)';                     Auto = '1'; Names = @('AutoAdminLogon', 'DefaultPassword'); Size = 18; Stored = $true; Expected = 'Critical' }
+        @{ Name = 'AutoAdminLogon 0 + non-empty DefaultPassword left behind = Warning';                              Auto = '0'; Names = @('AutoAdminLogon', 'DefaultPassword'); Size = 18; Stored = $true; Expected = 'Warning' }
+        @{ Name = 'no DefaultPassword value at all, auto sign-in on = Warning';                                      Auto = '1'; Names = @('AutoAdminLogon'); Size = $null; Stored = $false; Expected = 'Warning' }
+    )
+    foreach ($c in $cases) {
+        It $c.Name {
+            Mock Get-Item { New-WinlogonKey -Auto $c.Auto -Names $c.Names }
+            Mock Get-RegistryValueSize { $c.Size }
+            $auto = Get-AutoLogonFacts
+            $auto.PasswordStored | Should Be $c.Stored
+            (Get-Sec (New-SecurityFacts -AutoLogon ($c.Auto -eq '1') -PasswordStored $c.Stored) 'sec-4-autologon').Severity | Should Be $c.Expected
+        }
+    }
+    It 'AutoAdminLogon 1: Hello is looked up for the auto sign-in account (DefaultUserName)' {
+        Mock Get-Item { New-WinlogonKey -Auto '1' -Names @('AutoAdminLogon') }
+        Mock Get-AutoLogonAccountSid { 'S-1-5-21-1-2-3-1001' }
+        Mock Test-WindowsHelloAccount { $Sid -eq 'S-1-5-21-1-2-3-1001' }
+        (Get-AutoLogonFacts).Hello | Should Be $true
+    }
+    It 'AutoAdminLogon 1, account without Hello = $false' {
+        Mock Get-Item { New-WinlogonKey -Auto '1' -Names @('AutoAdminLogon') }
+        Mock Test-WindowsHelloAccount { $false }
+        Mock Get-AutoLogonAccountSid { 'S-1-5-21-1-2-3-1001' }
+        (Get-AutoLogonFacts).Hello | Should Be $false
+    }
+    It 'AutoAdminLogon 1, account not known = $null (not assumed)' {
+        Mock Get-Item { New-WinlogonKey -Auto '1' -Names @('AutoAdminLogon') }
+        Mock Get-AutoLogonAccountSid { $null }
+        (Get-AutoLogonFacts).Hello | Should BeNullOrEmpty
+    }
+    It 'AutoAdminLogon 1, the lookup fails = $null, the rest of the facts still there' {
+        Mock Get-Item { New-WinlogonKey -Auto '1' -Names @('AutoAdminLogon') }
+        Mock Get-AutoLogonAccountSid { throw 'no access' }
+        $auto = Get-AutoLogonFacts
+        $auto.Hello | Should BeNullOrEmpty
+        $auto.Enabled | Should Be $true
+    }
+    It 'AutoAdminLogon 0: Hello is not looked up at all' {
+        Mock Get-Item { New-WinlogonKey -Auto '0' -Names @('AutoAdminLogon') }
+        Mock Get-AutoLogonAccountSid { throw 'must not be called' }
+        (Get-AutoLogonFacts).Hello | Should BeNullOrEmpty
+        Assert-MockCalled Get-AutoLogonAccountSid -Times 0 -Scope It
+    }
+    It 'size not readable = $null (unknown), not "stored"' {
+        Mock Get-Item { New-WinlogonKey -Auto '1' -Names @('DefaultPassword') }
+        Mock Get-RegistryValueSize { $null }
+        (Get-AutoLogonFacts).PasswordStored | Should BeNullOrEmpty
+    }
+}
+
+Describe 'Security: registry value size without its data (real registry, no mocks)' {
+    It 'Get-RegistryValueSize reads the size of a real value without its data, and $null for a missing one' {
+        $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Microsoft\Windows NT\CurrentVersion')
+        $name = [string]$key.GetValue('ProductName')
+        Get-RegistryValueSize -Key $key -Name 'ProductName' | Should Be (2 * $name.Length + 2)
+        Get-RegistryValueSize -Key $key -Name 'NoSuchValue-PCScannerTest' | Should BeNullOrEmpty
     }
 }
 
@@ -282,14 +421,13 @@ Describe 'Security: administrator for daily work (Cyber Essentials)' {
 
 Describe 'Security: AutoRun / AutoPlay' {
     It 'policy "Turn off AutoPlay" for all drives = OK' { (Get-Sec (New-SecurityFacts -AutoRunMachine 255) 'sec-7-autorun').Severity | Should Be 'OK' }
-    It 'Windows default (0x91: USB sticks and CDs not covered) = Warning, fix offered' {
+    It 'Windows default (0x91: USB sticks and CDs not covered) = Info, not a warning on its own' {
         $facts = New-SecurityFacts -AutoRunMachine 0x91
-        (Get-Sec $facts 'sec-7-autorun').Severity | Should Be 'Warning'
-        Get-SecFixes $facts 'sec-7-autorun' | Should Be 'disableAutoRun'
+        (Get-Sec $facts 'sec-7-autorun').Severity | Should Be 'Info'
     }
-    It 'nothing set = Warning' { (Get-Sec (New-SecurityFacts -AutoRunMachine $null) 'sec-7-autorun').Severity | Should Be 'Warning' }
+    It 'nothing set (the Windows default) = Info' { (Get-Sec (New-SecurityFacts -AutoRunMachine $null) 'sec-7-autorun').Severity | Should Be 'Info' }
     It 'AutoPlay switched off in Settings = OK' { (Get-Sec (New-SecurityFacts -AutoRunMachine $null -DisableAutoplay $true) 'sec-7-autorun').Severity | Should Be 'OK' }
-    It 'the machine policy wins over the user one' { (Get-Sec (New-SecurityFacts -AutoRunMachine 0x91 -AutoRunUser 255) 'sec-7-autorun').Severity | Should Be 'Warning' }
+    It 'the machine policy wins over the user one' { (Get-Sec (New-SecurityFacts -AutoRunMachine 0x91 -AutoRunUser 255) 'sec-7-autorun').TextKey | Should Be 'secAutoRunOn' }
 }
 
 Describe 'Security: lock after inactivity (Cyber Essentials)' {
@@ -341,10 +479,12 @@ Describe 'Security: Home / Work profile' {
         Firewall       = @($false, $false, $false)
         EnableLua      = 0
         Smb1Server     = 1
+        Smb1Config     = $true          # the server really accepts SMB1
     }
     It 'Work: the Cyber Essentials-only cards are Warnings' {
         $results = @(ConvertTo-SecurityResults -Facts (New-SecurityFacts @problems))
-        foreach ($id in 'sec-6-admins', 'sec-7-autorun', 'sec-8-lock', 'sec-9-remote') { (Get-Card $results $id).Severity | Should Be 'Warning' }
+        foreach ($id in 'sec-6-admins', 'sec-8-lock', 'sec-9-remote') { (Get-Card $results $id).Severity | Should Be 'Warning' }
+        (Get-Card $results 'sec-7-autorun').Severity | Should Be 'Info'      # the Windows default: never a warning on its own
     }
     It 'Home: the same cards (admin for daily work, AutoRun, screen lock, remote tools) are Info' {
         $script:Profile = 'home'
@@ -400,7 +540,7 @@ Describe 'Security: every fix needs a decision' {
         try {
             $plan = Get-FixPlan -Results $results
             @($plan.Safe).Count | Should Be 0
-            (@($plan.Decide | ForEach-Object { $_.Fix.Id } | Sort-Object) -join ',') | Should Be 'disableAutoRun,disableBuiltinAdmin,disableGuest,disableSmb1,enableFirewall,enableRdpNla,enableUac,removeAutoLogon'
+            (@($plan.Decide | ForEach-Object { $_.Fix.Id } | Sort-Object) -join ',') | Should Be 'disableBuiltinAdmin,disableGuest,disableSmb1,enableFirewall,enableRdpNla,enableUac,removeAutoLogon'      # AutoRun on is Info (the Windows default): no fix in the plan
         }
         finally { $script:LastScan = $null }
     }
@@ -442,5 +582,181 @@ Describe 'Security: privacy (counts and flags only)' {
             $text | Should Not Match "GetValue\(\s*'DefaultPassword'"
             $text | Should Not Match "Get-ItemProperty[^\r\n]*Winlogon"
         }
+    }
+}
+
+# Every state, from what Windows reports to the score, the "my setting" button and the fix. The rule:
+#   off + another ACTIVE firewall = Info, 0 points, can be "my setting"
+#   off without one = never "my setting": Critical when Public (untrusted) is off, Warning when only Private / Domain are
+Describe 'Firewall off: excused only by ANOTHER ACTIVE firewall, rated by the network category' {
+    $saved = @{ Profile = $script:Profile; Last = $script:LastScan; Ack = $script:Paths.Acknowledged }
+    $script:Paths.Acknowledged = Join-Path $TestDrive 'ack-firewall.json'
+    Mock Get-Service -ParameterFilter { $Name -eq 'mpssvc' } {
+        $case = $global:FwCase
+        if ($case.Service -eq 'absent') { Write-Error -Message 'no such service' -ErrorId 'NoServiceFoundForGivenName' -ErrorAction Stop }
+        if ($case.Service -eq 'unreadable') { throw 'Access denied' }
+        [pscustomobject]@{ Status = $(if ($case.Service) { $case.Service } else { 'Running' }) }
+    }
+    Mock Get-NetFirewallProfile {
+        $case = $global:FwCase
+        if ($case.Service -in 'Stopped', 'absent' -or $case.ReadFails) { throw 'There are no more endpoints available from the endpoint mapper.' }
+        if ($case.NoProfiles) { return }
+        foreach ($name in 'Domain', 'Private', 'Public') {
+            [pscustomobject]@{ Name = $name; Enabled = $(if ($case.Off -contains $name) { 'False' } else { 'True' }) }
+        }
+    }
+    Mock Get-SecurityRegValue {
+        foreach ($name in @($global:FwCase.PolicyOff | Where-Object { $_ })) { if ("$Path" -like "*\${name}Profile") { return 0 } }
+    }
+    Mock Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_ComputerSystem' } {
+        if ($null -eq $global:FwCase.InDomain) { throw 'not known' }
+        [pscustomobject]@{ PartOfDomain = $global:FwCase.InDomain }
+    }
+    Mock Get-CimInstance -ParameterFilter { $ClassName -eq 'FirewallProduct' } {
+        $other = { param($State) [pscustomobject]@{ displayName = 'Contoso Firewall'; productState = $State; pathToSignedProductExe = 'C:\Contoso\fw.exe' } }
+        switch ($global:FwCase.Other) {
+            'on'         { & $other 0x041000 }
+            'on 0x11'    { & $other 0x061100 }
+            'off'        { & $other 0x040000 }
+            'snoozed'    { & $other 0x042000 }
+            'expired'    { & $other 0x043000 }
+            'expired 0x31' { & $other 0x063100 }
+            'one of two' { & $other 0x040000; & $other 0x041000 }
+            'windows'    { [pscustomobject]@{ displayName = 'Windows Firewall'; productState = 0x061100; pathToSignedProductExe = '%windir%\system32\firewall.cpl' } }
+            'unreadable' { throw 'Invalid namespace' }
+        }
+    }
+    $scanFirewall = {
+        $facts = New-SecurityFacts
+        try { $facts.Firewall = Get-FirewallFacts } catch { $facts.Errors['firewall'] = $_.Exception.Message }
+        @(ConvertTo-SecurityResults -Facts $facts | Where-Object { $_.Id -like 'sec-0*' })
+    }
+    # what must be true of a card of that kind, whatever led to it
+    $verify = {
+        param($Results, [string]$Key, [string]$Severity)
+        $Results.Count | Should Be 1
+        $card = $Results[0]
+        $card.TextKey | Should Be $Key
+        $card.Severity | Should Be $Severity
+        Get-HealthScore -Results $Results | Should Be (@{ OK = 100; Info = 100; Unknown = 100; Warning = 96; Critical = 85 }[$Severity])
+        $script:LastScan = [pscustomobject]@{ Results = $Results }
+        $fix = $script:FixRegistry['enableFirewall']
+        Test-FixAvailable -Fix $fix | Should Be ($Key -eq 'secFirewallOff')
+        (@(Get-OfferedFixes -Result $card | ForEach-Object Id) -contains 'enableFirewall') | Should Be ($Key -eq 'secFirewallOff')
+        Test-CanAcknowledge -Result $card | Should Be ($Key -eq 'secFirewallThirdParty')
+        if ($Key -eq 'secFirewallThirdParty') {
+            Test-AcknowledgeNeedsWarning -Result $card | Should Be $false
+        }
+        elseif ($Key -in 'secFirewallOff', 'secFirewallPolicy', 'secFirewallStopped') {
+            # no record silences it: not one for this key, not one given while the other firewall was still active
+            $records = foreach ($recorded in $Key, 'secFirewallOff', 'secFirewallThirdParty') {
+                foreach ($sev in 'Critical', 'Warning', 'Info') { [pscustomobject]@{ id = 'sec-0-firewall'; key = $recorded; sev = $sev } }
+            }
+            $again = @(Apply-Acknowledgements -Results $Results -Records @($records))[0]
+            $again.Severity | Should Be $Severity
+            [bool]$again.Acknowledged | Should Be $false
+        }
+    }
+    $offSets = @(
+        @{ Off = @() }
+        @{ Off = @('Domain') }
+        @{ Off = @('Private') }
+        @{ Off = @('Public') }
+        @{ Off = @('Domain', 'Private') }
+        @{ Off = @('Domain', 'Public') }
+        @{ Off = @('Private', 'Public') }
+        @{ Off = @('Domain', 'Private', 'Public') }
+    )
+    try {
+        # the whole table: 8 off-sets x 3 domain states x 10 Security Center answers, in both PC profiles
+        foreach ($set in $offSets) {
+            foreach ($inDomain in $true, $false, $null) {
+                foreach ($other in 'none', 'on', 'on 0x11', 'one of two', 'off', 'snoozed', 'expired', 'expired 0x31', 'windows', 'unreadable') {
+                    $counts = @($set.Off | Where-Object { -not ($inDomain -eq $false -and $_ -eq 'Domain') })
+                    $key = if (-not $counts.Count) { if ($inDomain -eq $false -and $set.Off -contains 'Domain') { 'secFirewallOnNoDomain' } else { 'secFirewallOn' } }
+                    elseif ($other -in 'on', 'on 0x11', 'one of two') { 'secFirewallThirdParty' }
+                    else { 'secFirewallOff' }
+                    $severity = switch ($key) {
+                        'secFirewallThirdParty' { 'Info' }
+                        'secFirewallOff' { if ($counts -contains 'Public') { 'Critical' } else { 'Warning' } }
+                        default { 'OK' }
+                    }
+                    $domainText = if ($null -eq $inDomain) { 'unknown' } else { $inDomain }
+                    It "off=[$($set.Off -join ',')] domain=$domainText other=${other}: $key $severity" {
+                        $global:FwCase = @{ Off = $set.Off; InDomain = $inDomain; Other = $other }
+                        foreach ($pcProfile in 'work', 'home') {
+                            $script:Profile = $pcProfile
+                            $results = @(& $scanFirewall)
+                            & $verify $results $key $severity
+                            if ($key -eq 'secFirewallOff') {
+                                $details = Get-ResultText $results[0] 'details'
+                                $details | Should Not Match '\{\w+\}|@sec\.'
+                                if ($other -eq 'unreadable') { $details | Should Match 'could not be checked' } else { $details | Should Match 'No other active firewall' }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        $cases = @(
+            @{ Name = 'Public off by policy'; Off = @('Public'); PolicyOff = @('Public'); Key = 'secFirewallPolicy'; Severity = 'Critical' }
+            @{ Name = 'Private off by policy'; Off = @('Private'); PolicyOff = @('Private'); Key = 'secFirewallPolicy'; Severity = 'Warning' }
+            @{ Name = 'Domain off by policy, in a domain'; Off = @('Domain'); PolicyOff = @('Domain'); Key = 'secFirewallPolicy'; Severity = 'Warning' }
+            @{ Name = 'Private by policy, Public by hand'; Off = @('Private', 'Public'); PolicyOff = @('Private'); Key = 'secFirewallPolicy'; Severity = 'Critical' }
+            @{ Name = 'off by policy, another one active'; Off = @('Public'); PolicyOff = @('Public'); Other = 'on'; Key = 'secFirewallThirdParty'; Severity = 'Info' }
+            @{ Name = 'service stopped, nobody else'; Service = 'Stopped'; Key = 'secFirewallStopped'; Severity = 'Critical' }
+            @{ Name = 'service stopped, the other one expired'; Service = 'Stopped'; Other = 'expired'; Key = 'secFirewallStopped'; Severity = 'Critical' }
+            @{ Name = 'service stopped, Security Center unreadable'; Service = 'Stopped'; Other = 'unreadable'; Key = 'secFirewallStopped'; Severity = 'Critical' }
+            @{ Name = 'service stopped, PC without a domain'; Service = 'Stopped'; NoDomain = $true; Key = 'secFirewallStopped'; Severity = 'Critical' }
+            @{ Name = 'service stopped, another one active'; Service = 'Stopped'; Other = 'on'; Key = 'secFirewallThirdParty'; Severity = 'Info' }
+            @{ Name = 'service removed, nobody else'; Service = 'absent'; Key = 'secFirewallStopped'; Severity = 'Critical' }
+            @{ Name = 'service state unreadable, profiles say on'; Service = 'unreadable'; Key = 'secFirewallOn'; Severity = 'OK' }
+            @{ Name = 'profiles unreadable, service runs'; ReadFails = $true; Key = 'checkFailed'; Severity = 'Unknown' }
+            @{ Name = 'no profile reported is not "on"'; NoProfiles = $true; Key = 'checkFailed'; Severity = 'Unknown' }
+        )
+        foreach ($case in $cases) {
+            It "$($case.Name): $($case.Key) $($case.Severity)" {
+                $global:FwCase = $case.Clone()
+                $global:FwCase.InDomain = -not $case.NoDomain
+                foreach ($pcProfile in 'work', 'home') {
+                    $script:Profile = $pcProfile
+                    $results = @(& $scanFirewall)
+                    & $verify $results $case.Key $case.Severity
+                    if ($case.Key -eq 'secFirewallStopped') {
+                        foreach ($code in 'en', 'uk') {
+                            Set-Language -Code $code
+                            try {
+                                foreach ($field in 'title', 'summary', 'whyLine', 'next', 'details', 'why', 'steps') {
+                                    $text = @(Get-ResultText $results[0] $field) -join ' '
+                                    $text | Should Not BeNullOrEmpty
+                                    $text | Should Not Match '\{[\w:]+\}|@sec\.'
+                                    $text | Should Not Match ([regex]::Escape((Get-Text -Key 'fixes.enableFirewall.title')))          # the button could not work
+                                }
+                            }
+                            finally { Set-Language -Code 'en' }
+                        }
+                    }
+                }
+            }
+        }
+        It '"my setting" lasts only as long as the other firewall: gone or expired = a problem again at once' {
+            Remove-Item -LiteralPath $script:Paths.Acknowledged -ErrorAction SilentlyContinue
+            $global:FwCase = @{ Off = @('Domain', 'Private', 'Public'); InDomain = $false; Other = 'on' }
+            Set-Acknowledgement -Result (& $scanFirewall) -On $true
+            $accepted = @(Apply-Acknowledgements -Results @(& $scanFirewall))[0]
+            $accepted.Acknowledged | Should Be $true
+            Get-HealthScore -Results @($accepted) | Should Be 100
+            foreach ($gone in 'none', 'expired', 'off', 'unreadable') {
+                $global:FwCase.Other = $gone
+                $now = @(Apply-Acknowledgements -Results @(& $scanFirewall))[0]
+                $now.TextKey | Should Be 'secFirewallOff'
+                $now.Severity | Should Be 'Critical'
+                [bool]$now.Acknowledged | Should Be $false
+            }
+        }
+    }
+    finally {
+        $script:Profile = $saved.Profile; $script:LastScan = $saved.Last; $script:Paths.Acknowledged = $saved.Ack
+        Remove-Variable -Name FwCase -Scope Global -ErrorAction SilentlyContinue
     }
 }

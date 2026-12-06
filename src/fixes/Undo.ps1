@@ -23,13 +23,14 @@ $script:PcScannerPointPattern = '^PC Scanner - before '
 # The button: hidden for another PC's results and in the demo; shown once a fix ran here or points are known;
 # usable only as Administrator, with the owner's permission, and not during a scan or a fix.
 function Get-UndoButtonState {
-    param($Context, [bool]$DemoMode, [bool]$IsAdmin, [bool]$FixesDone, [bool]$PointsKnown, [bool]$Busy, [bool]$Permission = $true)
+    param($Context, [bool]$DemoMode, [bool]$IsAdmin, [bool]$FixesDone, [bool]$PointsKnown, [bool]$Busy, [bool]$Permission = $true, [bool]$ViewOnly, [bool]$Blocked)
     $local = ($null -eq $Context) -or $Context.Source -eq 'Local'
     $visible = $local -and -not $DemoMode -and ($FixesDone -or $PointsKnown)
     [pscustomobject]@{
         Visible    = [bool]$visible
-        Enabled    = [bool]($visible -and $IsAdmin -and $Permission -and -not $Busy)
-        TooltipKey = $(if (-not $IsAdmin) { 'undo.needsAdmin' } else { 'undo.tip' })
+        Enabled    = [bool]($visible -and $IsAdmin -and $Permission -and -not $Busy -and -not $ViewOnly -and -not $Blocked)
+        # the reason that is true: view-only and the block are not "administrator rights needed"
+        TooltipKey = $(if ($ViewOnly) { 'undo.viewOnly' } elseif ($Blocked) { 'undo.blocked' } elseif (-not $IsAdmin) { 'undo.needsAdmin' } else { 'undo.tip' })
     }
 }
 
@@ -77,7 +78,7 @@ function Get-UndoPointLabel {
 function Update-UndoButton {
     $ui = $script:UI
     if (-not $ui -or -not $ui.UndoButton) { return }
-    $state = Get-UndoButtonState -Context (Get-ActiveScanContext) -DemoMode $script:DemoMode -IsAdmin ((Test-IsAdmin) -and -not $script:ViewOnlyMode) `
+    $state = Get-UndoButtonState -Context (Get-ActiveScanContext) -DemoMode $script:DemoMode -IsAdmin (Test-IsAdmin) -ViewOnly $script:ViewOnlyMode -Blocked (Test-FixesBlocked) `
         -FixesDone $script:RestorePointHandled -PointsKnown $script:RestorePointsKnown `
         -Busy ($script:FixInProgress -or $script:IsScanning) -Permission ([bool]$ui.PermissionCheck.IsChecked)
     $ui.UndoButton.Visibility = if ($state.Visible) { 'Visible' } else { 'Collapsed' }
@@ -104,9 +105,20 @@ function Complete-RestorePointProbe {
 # ============================================================================
 function Invoke-UndoChanges {
     if ($script:FixInProgress -or $script:IsScanning) { return }
-    $state = Get-UndoButtonState -Context (Get-ActiveScanContext) -DemoMode $script:DemoMode -IsAdmin ((Test-IsAdmin) -and -not $script:ViewOnlyMode) -FixesDone $true -PointsKnown $true -Busy $false
+    $state = Get-UndoButtonState -Context (Get-ActiveScanContext) -DemoMode $script:DemoMode -IsAdmin (Test-IsAdmin) -FixesDone $true -PointsKnown $true -Busy $false
     if (-not $state.Visible) {
         Write-ActionLog -FixId 'undoChanges' -Result 'rejected: remote scan results or demo, System Restore only acts on this PC'
+        return
+    }
+    if ($script:ViewOnlyMode) {
+        Show-ViewOnlyBlocked -Title (Get-Text -Key 'fixes.undoChanges.title')
+        Write-ActionLog -FixId 'undoChanges' -Result 'not run: PC Scanner runs in view-only mode'
+        return
+    }
+    $change = Get-ChangeState
+    if ($change -ne 'free') {
+        Write-ActionLog -FixId 'undoChanges' -Result $script:RunEndLog[$change]
+        Show-ChangeRefused -State $change -Title (Get-Text -Key 'fixes.undoChanges.title')
         return
     }
     if (-not $state.Enabled) {
@@ -172,14 +184,27 @@ function Complete-UndoList {
     $script:FixBannerState = @{ FixId = 'undoChanges'; OutcomeKey = $null; StageKey = $null }
     Set-FixBusy $true
     Set-FixStage -Key 'undo.starting' -ExpectedMs 60000
-    $job = Start-BackgroundJob -Dedicated -Files @($script:Paths.FixRunner) -Command 'Start-SystemRestore' -Parameters @{ Sequence = $point.Sequence }
-    Start-UiTask -Job $job -OnDone 'Complete-UndoRestore' -Context @{ Command = $command; Sequence = $point.Sequence; Time = $when } -TimeoutMs 600000
+    $control = [hashtable]::Synchronized(@{ Cancel = $false })
+    $job = Start-BackgroundJob -Dedicated -Files @($script:Paths.FixRunner) -Command 'Invoke-ContainedSystemRestore' -Parameters @{ Sequence = $point.Sequence; Progress = $control }
+    Start-UiTask -Job $job -OnDone 'Complete-UndoRestore' -Context @{ Command = $command; Sequence = $point.Sequence; Time = $when } -TimeoutMs 900000 -Control $control
 }
 
 # Normally the PC is restarting by now. Reached with an error when Windows refused.
 function Complete-UndoRestore {
     param($Output, $ErrorText, $Context)
     Stop-UndoFlow
+    if ((Get-RunEnd -Run $Output -ErrorText $ErrorText) -eq 'stopUnconfirmed') {
+        # not "nothing was changed": System Restore may be under way
+        Write-ActionLog -FixId 'undoChanges' -Command $Context.Command -Result $script:RunEndLog.stopUnconfirmed
+        Show-RestartRequired -TitleKey 'fix.block.unconfirmedTitle' -MessageKey 'fix.block.unconfirmedText'
+        Close-WhenStopped
+        return
+    }
+    if ($script:CloseWhenStopped) {
+        Write-ActionLog -FixId 'undoChanges' -Command $Context.Command -Result $script:RunEndLog.cancelled
+        Close-WhenStopped
+        return
+    }
     if ($ErrorText) {
         Write-ActionLog -FixId 'undoChanges' -Command $Context.Command -Result "failed: $(ConvertTo-OneLine -Text $ErrorText -Max 160)"
         [void](Show-ConfirmDialog -Title (Get-Text -Key 'fixes.undoChanges.title') -Message (Get-Text -Key 'undo.failed') `

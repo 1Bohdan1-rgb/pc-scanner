@@ -64,10 +64,20 @@ function ConvertTo-AudioResults {
     $none = '@aud.none'
 
     # 1. services
-    $stopped = @($Facts.Services | Where-Object { $_.Status -ne 'Running' })
+    # a service Windows could not tell about (Get-Service failed: 'Missing', empty) is not "stopped": not checked
+    $known = @($Facts.Services | Where-Object { [string]$_.Status -and [string]$_.Status -ne 'Missing' })
+    $stopped = @($known | Where-Object { $_.Status -ne 'Running' })
+    $unread = @($Facts.Services | Where-Object { -not [string]$_.Status -or [string]$_.Status -eq 'Missing' })
     $script:AudioShownServices = @($Facts.Services)
     $serviceList = [scriptblock]::Create('Format-AudioServices')      # states follow the language
-    if ($stopped.Count) { & $new 'aud-1-services' 'Critical' 'audServicesStopped' $cmd.Services @{ list = $serviceList; stopped = (@($stopped | ForEach-Object Name) -join ', ') } }
+    if (-not $stopped.Count -and $unread.Count) {
+        New-CheckFailedResult -CheckId 'audio' -Id 'aud-1-error' -PartKey 'aud.part.services' -Message '@aud.unreadable.services' -Command $cmd.Services
+    }
+    elseif ($stopped.Count) {
+        New-ScanResult -Id 'aud-1-services' -CheckId 'audio' -Severity Critical -TextKey 'audServicesStopped' -Command $cmd.Services `
+            -TextArgs @{ list = $serviceList; stopped = (@($stopped | ForEach-Object Name) -join ', ') } `
+            -Evidence @($stopped | ForEach-Object { [pscustomobject]@{ Type = 'service'; Name = [string]$_.Name } })
+    }
     else { & $new 'aud-1-services' 'OK' 'audServicesOK' $cmd.Services @{ list = $serviceList } }
 
     # 2. playback, 3. microphone
@@ -80,7 +90,8 @@ function ConvertTo-AudioResults {
         $speaker = @($activePlayback | Where-Object { $_.IsDefault })[0]
         $playArgs = @{
             name   = $(if ($speaker) { $speaker.Name } else { $none })
-            volume = $(if ($speaker -and $speaker.VolumePercent -ge 0) { $speaker.VolumePercent } else { '?' })
+            # not readable: "unknown" in words, never "?%"
+            volume = $(if ($speaker -and $null -ne $speaker.VolumePercent -and $speaker.VolumePercent -ge 0) { [scriptblock]::Create("Get-Text -Key 'aud.volumeValue' -Arguments @{ n = $([double]$speaker.VolumePercent) }") } else { '@aud.volumeUnknown' })
             list   = $(if ($activePlayback.Count) { (@($activePlayback | ForEach-Object Name) -join ', ') } else { $none })
             other  = @($playback).Count - $activePlayback.Count
         }

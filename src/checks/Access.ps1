@@ -13,6 +13,10 @@
       nac-5-dns       DNS set by hand to an unknown public server = Warning; a domain PC with public DNS set by hand
                       = Warning on a Work PC; other DNS set by hand = Info; from DHCP = OK. Counts only
       nac-6-vpn       VPN adapter connected without an address = Warning; otherwise Info (connected / installed / none)
+    Away from the office (a domain PC with no network that Windows recognises as the domain network - NLA category
+    DomainAuthenticated): a proxy or file server that only answers inside the company network is expected not to
+    answer. Then a dead proxy (nac-1) and unreachable mapped drives (nac-2) are Info "away from the office network";
+    a letter taken by a local drive stays a Warning. Elsewhere both are Warnings that may be accepted as "my setting".
     Every fix offered here needs your decision; none is in "Fix all safe issues" ('access' is on the batch never-list).
     PRIVACY: no SID or user name, share paths, hosts entries or DNS server addresses - counts, flags and letters.
 #>
@@ -53,6 +57,10 @@ function ConvertTo-AccessResults {
         New-CheckFailedResult -CheckId 'access' -Id "$Id-error" -PartKey "nac.part.$Part" -Message $Facts.Errors[$Part] -Command $Command
     }
 
+    # away from the office: a domain PC on no network Windows recognises as the domain's (unknown = not away)
+    $connected = @($Facts.NetProfiles | Where-Object { $_ })
+    $away = [bool]$Facts.Domain -and -not $Facts.Errors['profile'] -and $connected.Count -and -not @($connected | Where-Object { $_.Category -eq 'DomainAuthenticated' }).Count
+
     # 1. proxy
     if ($Facts.Errors['proxy']) { & $failed 'proxy' 'nac-1' $cmd.Proxy }
     else {
@@ -71,6 +79,7 @@ function ConvertTo-AccessResults {
             userSet    = [bool]$p.User.Set
         }
         if (-not $p.WinHttp.Set -and -not $p.User.Set) { & $new 'nac-1-proxy' 'OK' 'nacProxyNone' $cmd.Proxy $proxyArgs }
+        elseif ($dead.Count -and $away) { & $new 'nac-1-proxy' 'Info' 'nacProxyAway' $cmd.Proxy $proxyArgs }
         elseif ($dead.Count) { & $new 'nac-1-proxy' 'Warning' 'nacProxyDead' $cmd.Proxy $proxyArgs }
         elseif ($p.Policy -and -not $p.WinHttp.Set) { & $new 'nac-1-proxy' 'Info' 'nacProxyPolicy' $cmd.Proxy $proxyArgs }
         else { & $new 'nac-1-proxy' $(if ($homeProfile) { 'Warning' } else { 'Info' }) 'nacProxySet' $cmd.Proxy $proxyArgs }
@@ -92,6 +101,7 @@ function ConvertTo-AccessResults {
             who     = $who
         }
         if (-not $drives.Count) { & $new 'nac-2-drives' 'Info' 'nacDrivesNone' $cmd.Drives $driveArgs }
+        elseif ($down.Count -and -not $taken.Count -and $away) { & $new 'nac-2-drives' 'Info' 'nacDrivesAway' $cmd.Drives $driveArgs }
         elseif ($down.Count -or $taken.Count) { & $new 'nac-2-drives' 'Warning' 'nacDrivesDown' $cmd.Drives $driveArgs }
         else { & $new 'nac-2-drives' 'OK' 'nacDrivesOK' $cmd.Drives $driveArgs }
     }

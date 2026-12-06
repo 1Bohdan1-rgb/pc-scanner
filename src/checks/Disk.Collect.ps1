@@ -40,11 +40,19 @@ function Get-DriveLettersByDisk {
 # Local fixed drives. Throws if Windows cannot be queried.
 # Partition GPT types that never hold user data: EFI system, Microsoft reserved, Windows recovery.
 $script:NonDataGptTypes = @('{c12a7328-f81f-11d2-ba4b-00a0c93ec93b}', '{e3c9e316-0b5c-4db8-817d-f92df00215ae}', '{de94bba4-06d1-4d40-a16a-bfd50179d6ac}')
+# MBR partition types of the same kind: 0x27 Windows recovery (WinRE), 0x12 OEM configuration / diagnostics / recovery.
+$script:NonDataMbrTypes = @(0x27, 0x12)
+# Labels of service partitions. Any size: Windows / OEM names that never mean user data.
+$script:ServiceLabelPattern = '^\s*(system|boot|efi|esp|oem)\s*$|\b(recovery|restore|winre|winretools|system reserved)\b'
+# Only up to $script:ServiceLabelMaxGB: words a user may also give a real data drive ("Images" for photos).
+$script:ImageLabelPattern = '\b(images?|factory|push.?button.?reset|oem)\b'
+$script:ServiceLabelMaxGB = 64
 
 <#
     What a fixed drive letter really is - only 'data' drives get the free-space rules:
       data      a normal partition with user data (the Windows drive always counts as data)
-      system    EFI / reserved / recovery partition (by partition type or by its usual label)
+      system    EFI / reserved / recovery / OEM image partition (by partition type, its "no drive letter by default"
+                attribute or its usual label)
       virtual   no partition behind the letter (Google Drive, RAM disk, subst, VeraCrypt) or a mounted VHD
       small     a partition smaller than disk.minDataDriveGB (OEM tools, old boot partitions)
 #>
@@ -54,10 +62,14 @@ function Get-VolumeKind {
     if ($Drive -eq $SystemDrive) { return 'data' }
     if ($Partition) {
         if ($script:NonDataGptTypes -contains ([string]$Partition.GptType).ToLower() -or [string]$Partition.Type -in 'System', 'Reserved', 'Recovery' -or $Partition.IsSystem -or $Partition.IsHidden) { return 'system' }
+        if ($null -ne $Partition.MbrType -and $script:NonDataMbrTypes -contains [int]$Partition.MbrType) { return 'system' }
+        # recovery / image partitions are marked so Windows gives them no letter; one was given later by hand or a tool
+        if ($Partition.NoDefaultDriveLetter -eq $true) { return 'system' }
         if ($BusType -in 'File Backed Virtual', 'Virtual') { return 'virtual' }
     }
     elseif ($PartitionsKnown) { return 'virtual' }
-    if ($Label -match '^\s*(recovery|restore|system|system reserved|winre|winretools|efi|oem|boot)\s*$') { return 'system' }
+    if ($Label -match $script:ServiceLabelPattern) { return 'system' }
+    if ($SizeGB -le $script:ServiceLabelMaxGB -and $Label -match $script:ImageLabelPattern) { return 'system' }
     if ($SizeGB -lt $MinDataGB) { return 'small' }
     return 'data'
 }
@@ -83,6 +95,7 @@ function Get-LocalVolumes {
             sizeGB      = $disk.Size / 1GB
             freeGB      = $disk.FreeSpace / 1GB
             freePercent = 100 * $disk.FreeSpace / $disk.Size
+            system      = $disk.DeviceID -eq $env:SystemDrive      # the Windows drive: the stricter free-space rules
             kind        = Get-VolumeKind -Drive $disk.DeviceID -SizeGB ($disk.Size / 1GB) -Label ([string]$disk.VolumeName) -Partition $partition `
                 -PartitionsKnown $known -BusType $(if ($partition) { $busTypes[[int]$partition.DiskNumber] }) -MinDataGB $MinDataGB
         }
@@ -223,6 +236,14 @@ function Get-DiskUsageFacts {
     Warnings   things to log only (e.g. temperature/wear not available)
     Usage      programs and quick sizes for the "What's taking up disk space" panel (Get-DiskUsageFacts), $null if not read
 #>
+# USB sticks and disks, SD / MMC cards (also in a built-in card reader) and FireWire disks: not this PC's own disks.
+# Their health is not judged here (the Hardware check counts their errors as an outside disk's). Same list as
+# Get-DiskSmartFacts in Hardware.Collect.ps1.
+function Test-ExternalBusType {
+    param([string]$BusType)
+    $BusType -in 'USB', 'SD', 'MMC', '1394'
+}
+
 function Get-DiskFacts {
     param([double]$MinDataGB = 8)
     $warnings = New-Object System.Collections.Generic.List[string]
@@ -257,7 +278,7 @@ function Get-DiskFacts {
     catch { $warnings.Add("Windows Update download cache size not measured: $($_.Exception.Message)") }
 
     try {
-        $physicalDisks = @(Get-PhysicalDisk -ErrorAction Stop | Where-Object { [string]$_.BusType -ne 'USB' })
+        $physicalDisks = @(Get-PhysicalDisk -ErrorAction Stop | Where-Object { -not (Test-ExternalBusType -BusType ([string]$_.BusType)) })
         $letters = Get-DriveLettersByDisk -Warnings $warnings
         $facts.Physical = @(foreach ($pd in $physicalDisks) {
                 $id = [string]$pd.DeviceId

@@ -46,7 +46,7 @@ function Format-FailedUpdates {
     param([object[]]$Failed)
     $rows = @($Failed | Sort-Object Time -Descending | ForEach-Object {
             $name = if ($_.Title -match 'KB\d+') { $Matches[0] } else { $_.Title }
-            '{0}: {1}' -f $name, $_.Code
+            if ($_.Code) { '{0}: {1}' -f $name, $_.Code } else { [string]$name }      # code not readable: the name only
         })
     (@($rows | Group-Object | Select-Object -First 5 | ForEach-Object { if ($_.Count -gt 1) { '{0} x{1}' -f $_.Name, $_.Count } else { $_.Name } }) -join ', ')
 }
@@ -120,9 +120,15 @@ function ConvertTo-UpdateResults {
         if ($open.Count) {
             $code = [string]$open[0].Code
             $failedArgs.last = $open[0].Time.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
-            $hex = 'x' + $code.Substring(2)
-            $failedArgs.meaning = $(if ($script:KnownUpdateCodes -contains $code) { "@wu.code.$hex" } else { '@wu.code.unknown' })
-            New-ScanResult -Id 'wu-4-failed' -CheckId 'updates' -Severity Warning -TextKey 'wuFailed' -Command $failedCommand -TextArgs $failedArgs
+            # a code the event did not give in a readable form ($null): no explanation, and no crash of the whole check
+            $hex = if ($code -match '^0x') { 'x' + $code.Substring(2) } else { '' }
+            $failedArgs.meaning = $(if ($hex -and $script:KnownUpdateCodes -contains $code) { "@wu.code.$hex" } else { '@wu.code.unknown' })
+            # an update that fails with a dead-end code (0x800F0915: no repair source) fails on the damaged component store -
+            # the same fault as the System files card (Related.ps1). Any other failed update keeps this card's own points.
+            $deadEndCodes = @($script:SystemFilesConfig.DeadEndCodes)
+            $evidence = @($(if (@($open | Where-Object { $deadEndCodes -contains [string]$_.Code }).Count) { [pscustomobject]@{ Type = 'store' } })
+                $(if (@($open | Where-Object { $deadEndCodes -notcontains [string]$_.Code }).Count) { [pscustomobject]@{ Type = 'self' } }))
+            New-ScanResult -Id 'wu-4-failed' -CheckId 'updates' -Severity Warning -TextKey 'wuFailed' -Command $failedCommand -TextArgs $failedArgs -Evidence $evidence
         }
         elseif ($failed.Count) { New-ScanResult -Id 'wu-4-failed' -CheckId 'updates' -Severity Info -TextKey 'wuFailedResolved' -Command $failedCommand -TextArgs $failedArgs }
         else { New-ScanResult -Id 'wu-4-failed' -CheckId 'updates' -Severity OK -TextKey 'wuFailedNone' -Command $failedCommand -TextArgs $failedArgs }

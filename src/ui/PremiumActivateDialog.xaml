@@ -1,0 +1,166 @@
+﻿<!--
+    Premium, "Enter code" (Show-PremiumActivateDialog in src\premium\License.ps1; 1.2, step 4a): the activation code from
+    the e-mail after payment. Its states (Set-PremiumActivateState): empty, activating, done, error - in the Premium
+    look (the dark body into turquoise-green, the fine glowing line). One code, one PC.
+    Styles and texts come from MainWindow.xaml (merged in from code), so they are DynamicResource.
+-->
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="500" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#17191B" Foreground="#F3F3F3"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
+    <StackPanel>
+        <!-- ===== The head ===== -->
+        <Border Padding="24,18,24,18">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#17191B" Offset="0"/>
+                    <GradientStop Color="#102A29" Offset="0.4"/>
+                    <GradientStop Color="#0E4642" Offset="0.78"/>
+                    <GradientStop Color="#125C4C" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid Width="70" Margin="0,0,16,0" VerticalAlignment="Center">
+                    <Ellipse Width="76" Height="76" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#503FD7C5" Offset="0"/>
+                                <GradientStop Color="#183FD7C5" Offset="0.55"/>
+                                <GradientStop Color="#003FD7C5" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Image x:Name="PremiumActivateImage" Height="84" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Border HorizontalAlignment="Left" CornerRadius="9" Padding="7,2,9,3" Background="#1F3FD7C5" BorderBrush="#6E3FD7C5" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEA18;" Style="{DynamicResource IconText}" FontSize="9.5" Margin="0,0,5,0" Foreground="#3FD7C5"/>
+                            <TextBlock Text="{DynamicResource premium.key.badge}" FontSize="9.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#C9F6EF"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="{DynamicResource premium.activate.title}" Margin="0,8,0,0" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" Foreground="#FFFFFF"/>
+                    <TextBlock Text="{DynamicResource premium.activate.subtitle}" Margin="0,4,0,0" FontSize="12.5" TextWrapping="Wrap" Foreground="#9FC7C1"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border Height="1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#D03FD7C5" Offset="0"/>
+                    <GradientStop Color="#383FD7C5" Offset="0.5"/>
+                    <GradientStop Color="#D06CCB5F" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <StackPanel Margin="24,18,24,20">
+            <!-- ===== The code ===== -->
+            <TextBlock Text="{DynamicResource premium.activate.label}" Style="{DynamicResource CaptionText}" Foreground="#7FBDB4"/>
+            <TextBox x:Name="PremiumKeyBox" Margin="0,8,0,0" Padding="12,9" FontFamily="Cascadia Mono, Consolas" FontSize="14"
+                     Background="#101213" Foreground="#F3F3F3" CaretBrush="#3FD7C5" BorderThickness="1" BorderBrush="#3A4A48"
+                     SelectionBrush="#3FD7C5" AutomationProperties.Name="{DynamicResource premium.activate.label}">
+                <TextBox.Style>
+                    <Style TargetType="TextBox">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="TextBox">
+                                    <Border x:Name="Frame" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}">
+                                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Frame" Property="BorderBrush" Value="#3FD7C5"/>
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="Frame" Property="Opacity" Value="0.6"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </TextBox.Style>
+            </TextBox>
+            <TextBlock x:Name="PremiumActivateHint" Text="{DynamicResource premium.activate.hint}" Margin="0,7,0,0" FontSize="12" TextWrapping="Wrap" Foreground="#8FA9A5"/>
+
+            <!-- activating: a thin line that runs -->
+            <ProgressBar x:Name="PremiumActivateProgress" IsIndeterminate="True" Height="3" Margin="0,12,0,0" Visibility="Collapsed"
+                         Foreground="#3FD7C5" Background="#1A2E2C" BorderThickness="0"/>
+
+            <!-- done -->
+            <Border x:Name="PremiumActivateDone" Margin="0,14,0,0" CornerRadius="10" Padding="14,12" Background="#1A3FD7C5" BorderBrush="#9F3FD7C5"
+                    BorderThickness="1" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="28" Height="28" CornerRadius="14" Background="#3FD7C5" VerticalAlignment="Top" Margin="0,0,12,0">
+                        <TextBlock Text="&#xE73E;" Style="{DynamicResource IconText}" FontSize="13" HorizontalAlignment="Center" Foreground="#06211E"/>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{DynamicResource premium.activate.done}" FontSize="15" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                        <TextBlock Text="{DynamicResource premium.activate.doneNote}" Margin="0,3,0,0" FontSize="12.5" TextWrapping="Wrap" Foreground="#B9C9C6"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- error: in plain words, never blaming -->
+            <Border x:Name="PremiumActivateError" Margin="0,14,0,0" CornerRadius="10" Padding="14,12" Background="#1FFFB938" BorderBrush="#99FFB938"
+                    BorderThickness="1" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE7BA;" Style="{DynamicResource IconText}" FontSize="16" VerticalAlignment="Top" Margin="0,1,12,0" Foreground="#FFB938"/>
+                    <TextBlock x:Name="PremiumActivateErrorText" Grid.Column="1" FontSize="13" TextWrapping="Wrap" Foreground="#F3E6CC"/>
+                </Grid>
+            </Border>
+
+            <!-- the buttons -->
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="PremiumActivateButton" Cursor="Hand" FocusVisualStyle="{x:Null}" IsDefault="True">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <Border x:Name="Body" CornerRadius="10">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#45DCC9" Offset="0"/>
+                                            <GradientStop Color="#6CCB5F" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Border x:Name="Shine" CornerRadius="10" Background="#FFFFFF" Opacity="0"/>
+                                <ContentPresenter HorizontalAlignment="Center" Margin="0,11,0,11"/>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.1"/></Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.1"/></Trigger>
+                                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.18"/></Trigger>
+                                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Body" Property="Opacity" Value="0.35"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <TextBlock x:Name="PremiumActivateButtonText" FontSize="14.5" FontWeight="SemiBold" Foreground="#06211E"/>
+                </Button>
+                <Button x:Name="PremiumActivateClose" Grid.Column="1" Style="{DynamicResource GhostButton}" Margin="12,0,0,0" IsCancel="True" VerticalAlignment="Center">
+                    <TextBlock x:Name="PremiumActivateCloseText"/>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</Window>

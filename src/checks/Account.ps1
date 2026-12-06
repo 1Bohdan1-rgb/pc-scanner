@@ -88,11 +88,12 @@ function ConvertTo-AccountResults {
             count  = [int]$pr.Count
             old    = [int]$pr.Old
             days   = [double]$limits.OldProfileDays
-            size   = $gb
-            approx = $(if ($pr.SizeComplete) { '' } else { '@usr.atLeast' })
+            # nothing readable (other users' folders without Administrator rights): "unknown", never "0 GB"
+            size   = $(if ($pr.PSObject.Properties['SizeUnknown'] -and $pr.SizeUnknown) { '@' + (Get-RightsTextKey 'usr.sizeUnknown') }
+                else { [scriptblock]::Create("Get-Text -Key '$(if ($pr.SizeComplete) { 'usr.sizeValue' } else { 'usr.sizeAtLeast' })' -Arguments @{ n = $gb }") })
             limit  = [double]$limits.OldProfilesWarnGB
         }
         if (-not [int]$pr.Old) { & $new 'usr-3-profiles' 'OK' 'usrProfilesOK' $cmd.Profiles $profileArgs }
-        else { & $new 'usr-3-profiles' $(if ($gb -ge $limits.OldProfilesWarnGB) { 'Warning' } else { 'Info' }) 'usrProfilesOld' $cmd.Profiles $profileArgs }
+        else { & $new 'usr-3-profiles' $(if ($gb -ge $limits.OldProfilesWarnGB) { 'Warning' } else { 'Info' }) 'usrProfilesOld' $cmd.Profiles $profileArgs }      # size unknown: Info
     }
 }

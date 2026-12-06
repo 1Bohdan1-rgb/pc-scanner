@@ -34,12 +34,41 @@ Describe 'Printers: Print Spooler' {
     $cases = @(
         @{ Name = 'running = OK';                                   Printers = @($office);  Status = 'Running'; Start = 'Automatic'; Expected = 'OK' }
         @{ Name = 'stopped with a real printer = Critical';         Printers = @($office);  Status = 'Stopped'; Start = 'Automatic'; Expected = 'Critical' }
-        @{ Name = 'disabled with a real printer = Critical';        Printers = @($office);  Status = 'Stopped'; Start = 'Disabled';  Expected = 'Critical' }
+        @{ Name = 'disabled with a real printer = Warning (often on purpose), not Critical'; Printers = @($office); Status = 'Stopped'; Start = 'Disabled'; Expected = 'Warning' }
+        @{ Name = 'disabled, only built-in printers = Warning';     Printers = $builtIn;    Status = 'Stopped'; Start = 'Disabled';  Expected = 'Warning' }
+        @{ Name = 'stopped although set to Manual, real printer = Critical (does not run)'; Printers = @($office); Status = 'Stopped'; Start = 'Manual'; Expected = 'Critical' }
         @{ Name = 'stopped, only built-in printers = Warning (no PDF)'; Printers = $builtIn; Status = 'Stopped'; Start = 'Manual'; Expected = 'Warning' }
         @{ Name = 'disabled and no printers at all = OK (on purpose)'; Printers = @();       Status = 'Stopped'; Start = 'Disabled';  Expected = 'OK' }
     )
     foreach ($c in $cases) {
         It $c.Name { (Get-Prn (New-PrinterFacts -Printers $c.Printers -Status $c.Status -StartType $c.Start) 'prn-1-spooler').Severity | Should Be $c.Expected }
+    }
+    It 'disabled on purpose: the card says it may be a security choice, in both languages' {
+        $card = Get-Prn (New-PrinterFacts -Printers @($office) -Status 'Stopped' -StartType 'Disabled') 'prn-1-spooler'
+        $card.TextKey | Should Be 'prnSpoolerDisabled'
+        Get-ResultText $card 'whyLine' | Should Match 'PrintNightmare\). If you do not print, all is well'
+        Set-Language -Code 'uk'
+        try { Get-ResultText $card 'whyLine' | Should Match 'Якщо ви не друкуєте — усе гаразд' } finally { Set-Language -Code 'en' }
+    }
+    It 'disabled on purpose can be accepted as "my setting" (no extra warning: it is not Critical)' {
+        $card = Get-Prn (New-PrinterFacts -Printers @($office) -Status 'Stopped' -StartType 'Disabled') 'prn-1-spooler'
+        $card.Source = 'Live'
+        Test-CanAcknowledge -Result $card | Should Be $true
+        Test-AcknowledgeNeedsWarning -Result $card | Should Be $false
+    }
+    It 'really broken spooler (set to start automatically, but not running): Critical, cannot be accepted' {
+        $card = Get-Prn (New-PrinterFacts -Printers @($office) -Status 'Stopped' -StartType 'Automatic') 'prn-1-spooler'
+        $card.Severity | Should Be 'Critical'
+        $card.TextKey | Should Be 'prnSpoolerStopped'
+        $card.Source = 'Live'
+        Test-CanAcknowledge -Result $card | Should Be $false
+        (@(Get-OfferedFixes -Result $card | ForEach-Object Id)) -contains 'startSpooler' | Should Be $true
+    }
+    It 'a disabled spooler is never offered "Start" (it cannot start while disabled)' {
+        $card = Get-Prn (New-PrinterFacts -Printers $builtIn -Status 'Stopped' -StartType 'Disabled') 'prn-1-spooler'
+        $card.TextKey | Should Be 'prnSpoolerDisabled'
+        $card.Source = 'Live'
+        (@(Get-OfferedFixes -Result $card | ForEach-Object Id)) -contains 'startSpooler' | Should Be $false
     }
     It 'stopped spooler = no job card (Windows cannot list jobs then)' {
         Get-Prn (New-PrinterFacts -Printers @($office) -Status 'Stopped') 'prn-3-jobs' | Should BeNullOrEmpty
@@ -48,9 +77,10 @@ Describe 'Printers: Print Spooler' {
 
 Describe 'Printers: default printer' {
     It 'default printer ready = OK list' { (Get-Prn (New-PrinterFacts -Printers @($office)) 'prn-2-printers').TextKey | Should Be 'prnList' }
-    It 'default printer offline = Warning' {
+    It 'default printer offline (switched off, driver installed) = Info, not a fault (calibrated from a real user)' {
         $card = Get-Prn (New-PrinterFacts -Printers @((New-Printer 'Office LaserJet' -Default -Offline))) 'prn-2-printers'
-        $card.Severity | Should Be 'Warning'
+        $card.Severity | Should Be 'Info'
+        $card.TextKey | Should Be 'prnDefaultOffline'
         Get-ResultText $card 'title' | Should Be 'Default printer "Office LaserJet" is offline'
     }
     It 'default printer error = Warning' { (Get-Prn (New-PrinterFacts -Printers @((New-Printer 'Office LaserJet' 'Error' -Default))) 'prn-2-printers').Severity | Should Be 'Warning' }
@@ -63,6 +93,69 @@ Describe 'Printers: default printer' {
         Get-ResultText $card 'summary' | Should Match '\(ready\) - default'
         Set-Language -Code 'uk'
         try { Get-ResultText $card 'summary' | Should Match '\(готовий\) - за замовчуванням' } finally { Set-Language -Code 'en' }
+    }
+}
+
+Describe 'Printers: an offline printer is not a fault - real faults stay' {
+    $offline = { param($Status = 'Normal', [switch]$Flag) New-Printer 'Home Inkjet' $Status -Default -Offline:$Flag }
+    It 'every "not reachable" state of the default printer (WorkOffline, Offline, NotAvailable, ServerUnknown) = Info, no points' {
+        foreach ($printer in (& $offline -Flag), (& $offline 'Offline'), (& $offline 'NotAvailable'), (& $offline 'ServerUnknown')) {
+            $results = @(ConvertTo-PrinterResults -Facts (New-PrinterFacts -Printers @($printer)))
+            $card = Get-Card $results 'prn-2-printers'
+            $card.Severity | Should Be 'Info'
+            $card.TextKey | Should Be 'prnDefaultOffline'
+            Get-HealthScore -Results $results | Should Be 100                  # costs nothing
+        }
+    }
+    It 'it may be accepted as "my setting" (like OneDrive switched off), and says why it is no fault - in both languages' {
+        $card = Get-Prn (New-PrinterFacts -Printers @((& $offline -Flag))) 'prn-2-printers'
+        $card.Source = 'Live'
+        Test-CanAcknowledge -Result $card | Should Be $true
+        Get-ResultText $card 'why' | Should Match 'not a problem of this PC'
+        try { Set-Language -Code 'uk'; Get-ResultText $card 'why' | Should Match 'не проблема цього ПК' } finally { Set-Language -Code 'en' }
+    }
+    It 'a printer FAULT stays a Warning: error, paper jam, no paper, no toner, door open, needs a person' {
+        foreach ($state in 'Error', 'PaperJam', 'PaperOut', 'NoToner', 'DoorOpen', 'UserIntervention') {
+            $card = Get-Prn (New-PrinterFacts -Printers @((New-Printer 'Home Inkjet' $state -Default))) 'prn-2-printers'
+            $card.Severity | Should Be 'Warning'
+            $card.TextKey | Should Be 'prnDefaultProblem'
+        }
+        # a fault while it is also offline: the fault rules
+        (Get-Prn (New-PrinterFacts -Printers @((New-Printer 'Home Inkjet' 'PaperJam' -Default -Offline))) 'prn-2-printers').Severity | Should Be 'Warning'
+    }
+    It 'in use while offline: a document stuck in its queue is still a Warning (the printer card stays Info)' {
+        $old = $script:FixedNow.AddMinutes(-120)
+        $results = @(ConvertTo-PrinterResults -Facts (New-PrinterFacts -Printers @((& $offline -Flag)) -Jobs @([pscustomobject]@{ Printer = 'Home Inkjet'; Id = 1; Status = 'Normal'; Submitted = $old })))
+        (Get-Card $results 'prn-2-printers').Severity | Should Be 'Info'
+        (Get-Card $results 'prn-3-jobs').Severity | Should Be 'Warning'
+        $failed = @(ConvertTo-PrinterResults -Facts (New-PrinterFacts -Printers @((& $offline -Flag)) -Jobs @([pscustomobject]@{ Printer = 'Home Inkjet'; Id = 2; Status = 'Error, Printing'; Submitted = $script:FixedNow })))
+        (Get-Card $failed 'prn-3-jobs').Severity | Should Be 'Warning'
+    }
+    It 'the Print Spooler stopped with printers installed stays Critical, offline printer or not' {
+        (Get-Prn (New-PrinterFacts -Printers @((& $offline -Flag)) -Status 'Stopped' -StartType 'Automatic') 'prn-1-spooler').Severity | Should Be 'Critical'
+    }
+    It 'the config can make it a Warning again, per profile (printers.offlineWarningHome / offlineWarningWork; both 0 by default)' {
+        Get-Threshold 'printers.offlineWarningHome' | Should Be 0
+        Get-Threshold 'printers.offlineWarningWork' | Should Be 0
+        $saved = @{ Limits = $script:PrinterLimits.Clone(); Profile = $script:Profile }
+        try {
+            $script:PrinterLimits.OfflineWarningHome = 1
+            $script:Profile = 'home'
+            (Get-Prn (New-PrinterFacts -Printers @((& $offline -Flag))) 'prn-2-printers').Severity | Should Be 'Warning'
+            $script:Profile = 'work'
+            (Get-Prn (New-PrinterFacts -Printers @((& $offline -Flag))) 'prn-2-printers').Severity | Should Be 'Info'
+            $script:PrinterLimits.OfflineWarningWork = 1
+            (Get-Prn (New-PrinterFacts -Printers @((& $offline -Flag))) 'prn-2-printers').Severity | Should Be 'Warning'
+        }
+        finally { $script:PrinterLimits = $saved.Limits; $script:Profile = $saved.Profile }
+    }
+    It 'both values are in thresholds.json with a reason; the printers check is re-rated on a profile switch' {
+        $json = (Get-Content -LiteralPath $script:Paths.Thresholds -Raw -Encoding UTF8 | ConvertFrom-Json).printers
+        foreach ($name in 'offlineWarningHome', 'offlineWarningWork') {
+            $json.$name.value | Should Be 0
+            if (-not $json.$name.description -or -not $json.$name.source) { throw "incomplete: printers.$name" }
+        }
+        @($script:CheckRegistry | Where-Object { $_.Id -eq 'printers' })[0].ProfileAware | Should Be $true
     }
 }
 
@@ -84,7 +177,7 @@ Describe 'Printers: stuck jobs (error status or older than 60 min)' {
 
 Describe 'Fix "Clear print queue and restart spooler"' {
     $fix = $script:FixRegistry['clearPrintQueue']
-    It 'is safe (part of Fix all safe issues)' { Test-FixBatchSafe -Fix $fix | Should Be $true }
+    It 'needs your decision: never in Fix all safe issues (it deletes documents for good)' { Test-FixBatchSafe -Fix $fix | Should Be $false }
     It 'steps: stop spooler -> delete job files (only if it stopped) -> start spooler (always)' {
         $steps = @(Resolve-FixSteps -Fix $fix)
         (Get-FixCommandText -Steps $steps) | Should Be 'Stop-Service -Force $true -Name Spooler; Clear-SpoolFolder; Start-Service -Name Spooler'

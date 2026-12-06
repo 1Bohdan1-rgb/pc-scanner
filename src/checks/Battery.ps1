@@ -1,6 +1,7 @@
 ﻿<#
     REAL check: Battery. Read-only. Facts: Get-BatteryHealthFacts (Battery.Collect.ps1).
-      bat-1-health   full-charge capacity / design capacity      Warning < 70%, Critical < 50%
+      bat-1-health   full-charge capacity / design capacity      Warning < 70% (worn), < 50% (badly worn) - never
+                     Critical: a worn battery only shortens the time away from the charger
                      desktop PC: one OK "No battery" card
     Texts: src\lang\*.json under result.bat*.
 #>
@@ -43,7 +44,7 @@ function ConvertTo-BatteryResults {
     }
     $limits = $script:BatteryLimits
     $key = if ($Facts.Health -lt $limits.CriticalPercent) { 'batHealthBad' } elseif ($Facts.Health -lt $limits.WarningPercent) { 'batHealthWorn' } else { 'batHealthOK' }
-    New-ScanResult -Id 'bat-1-health' -CheckId 'battery' -Severity @{ batHealthBad = 'Critical'; batHealthWorn = 'Warning'; batHealthOK = 'OK' }[$key] `
+    New-ScanResult -Id 'bat-1-health' -CheckId 'battery' -Severity @{ batHealthBad = 'Warning'; batHealthWorn = 'Warning'; batHealthOK = 'OK' }[$key] `
         -TextKey $key -Command $command `
         -TextArgs @{
             health = $Facts.Health

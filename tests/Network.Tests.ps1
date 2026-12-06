@@ -13,10 +13,10 @@ Describe 'Network: packet loss (> 15% of 8 pings) and latency (> 150 ms)' {
     $cases = @(
         @{ Name = '0 lost of 8 = OK';                    Lost = 0; Ms = 20;  Expected = 'OK' }
         @{ Name = '1 lost of 8 (12.5%) = OK';            Lost = 1; Ms = 20;  Expected = 'OK' }
-        @{ Name = '2 lost of 8 (25%) = Warning';         Lost = 2; Ms = 20;  Expected = 'Warning' }
+        @{ Name = '2 lost of 8 (25%) = Info (one measurement)'; Lost = 2; Ms = 20;  Expected = 'Info' }
         @{ Name = 'all 8 lost = Critical (no internet)'; Lost = 8; Ms = 20;  Expected = 'Critical' }
         @{ Name = '150 ms average = OK';                 Lost = 0; Ms = 150; Expected = 'OK' }
-        @{ Name = '151 ms average = Warning';            Lost = 0; Ms = 151; Expected = 'Warning' }
+        @{ Name = '151 ms average = Info (one measurement)'; Lost = 0; Ms = 151; Expected = 'Info' }
     )
     foreach ($c in $cases) {
         It $c.Name {
@@ -25,11 +25,11 @@ Describe 'Network: packet loss (> 15% of 8 pings) and latency (> 150 ms)' {
     }
 }
 
-Describe 'Network: Wi-Fi signal (Warning < 40%)' {
+Describe 'Network: Wi-Fi signal (Info < 40%: one measurement)' {
     $cases = @(
         @{ Signal = 80; Expected = 'OK' }
         @{ Signal = 40; Expected = 'OK' }          # boundary
-        @{ Signal = 39; Expected = 'Warning' }
+        @{ Signal = 39; Expected = 'Info' }
     )
     foreach ($c in $cases) {
         It "signal $($c.Signal)% = $($c.Expected)" {
@@ -47,5 +47,9 @@ Describe 'Network: technical limits reach the collector' {
     It '4 pings per target (8 internet pings)' { $parameters.PingCount | Should Be 4 }
     It 'ping timeout 1000 ms' { $parameters.PingTimeoutMs | Should Be 1000 }
     It 'DNS timeout 4000 ms' { $parameters.DnsTimeoutMs | Should Be 4000 }
-    It 'whole check stopped after 10000 ms' { $check.TimeoutMs | Should Be 10000 }
+    It 'whole check stopped after 20000 ms (slow DNS is not "Not checked")' { $check.TimeoutMs | Should Be 20000 }
+    It 'the limit comes from thresholds.json, built-in default the same' {
+        Get-Threshold 'network.checkTimeoutMs' | Should Be 20000
+        $script:ThresholdDefaults['network.checkTimeoutMs'] | Should Be 20000
+    }
 }

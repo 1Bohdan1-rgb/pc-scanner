@@ -2,7 +2,9 @@
     ALLOWLIST - performance fixes. All need your decision; none is in "Fix all safe issues".
       disableStartup   the user ticks startup programs; switched off like Task Manager does (StartupApproved),
                        nothing is deleted. Windows security and driver / system items are never offered.
-      enableStartup    switches back on what PC Scanner switched off on this PC (startup-changes.json)
+                       Not offered (card, Quick tools) while "many startup programs" is accepted as "my setting".
+      enableStartup    switches back on what PC Scanner switched off on this PC (startup-changes.json);
+                       stays on an accepted card: it takes back PC Scanner's own change
       restartPc        shutdown /r /t 60 - offered for a long uptime; a countdown can cancel it (shutdown /a)
 #>
 
@@ -10,6 +12,7 @@
 #  What PC Scanner switched off (startup-changes.json next to Start.bat, per PC; names only)
 # ============================================================================
 function Get-StartupChanges {
+    if (-not (Test-MachineDataUsable)) { return @() }      # an installed copy's machine folder that is not safe: nothing read
     try {
         if (-not (Test-Path -LiteralPath $script:Paths.StartupChanges)) { return @() }
         $parsed = ConvertFrom-Json -InputObject (Get-Content -LiteralPath $script:Paths.StartupChanges -Raw -Encoding UTF8)
@@ -20,6 +23,7 @@ function Get-StartupChanges {
 
 function Save-StartupChanges {
     param([object[]]$Changes)
+    if (-not (Test-MachineDataUsable)) { Write-Log -Level WARN -Message 'startup-changes.json not saved: the machine data folder is not safe.'; return }
     try {
         $json = if (@($Changes).Count) { ConvertTo-Json -InputObject @($Changes) -Depth 3 } else { '[]' }
         [IO.File]::WriteAllText($script:Paths.StartupChanges, $json, (New-Object Text.UTF8Encoding $false))
@@ -45,7 +49,9 @@ function Get-DisableableStartupItems {
 function ConvertTo-StartupStep {
     param([Parameter(Mandatory)][string]$Value, [bool]$Enabled)
     $location, $name = $Value -split '\|', 2
-    @{ Action = 'Set-StartupItemState'; Arguments = [ordered]@{ Location = $location; Name = $name; Enabled = $Enabled } }
+    $step = @{ Action = 'Set-StartupItemState'; Arguments = [ordered]@{ Location = $location; Name = $name; Enabled = $Enabled } }
+    if (-not $Enabled) { $step.UndoFile = [string]$script:Paths.StartupChanges }          # written by the step itself, as it switches off
+    $step
 }
 
 # After the run: which steps worked -> update the records, and the plain-language summary.
@@ -87,10 +93,11 @@ $script:StartupLocationText = @{ 'HKCU-Run' = 'perf.loc.user'; 'User-Startup' = 
 # ============================================================================
 #  The fixes
 # ============================================================================
-New-FixDefinition -Id 'disableStartup' -CheckId 'performance' -Risk low -NeedsAdmin `
+New-FixDefinition -Id 'disableStartup' -Tier 'free' -Reversal reversible -CheckId 'performance' -Risk low -NeedsAdmin `
     -ExpectedMs 3000 -TimeoutMs 60000 -NoteKey 'fixes.disableStartup.note' -Steps @() `
     -OfferedFor @('perfStartupMany', 'perfStartupOK') -AnySeverity `
-    -AvailableWhen { @(Get-DisableableStartupItems -Items (Get-LastStartupItems)).Count -gt 0 } `
+    -OfferedWhen { param($Result) -not ($Result.TextKey -eq 'perfStartupMany' -and $Result.PSObject.Properties['Acknowledged'] -and $Result.Acknowledged) } `
+    -AvailableWhen { @(Get-DisableableStartupItems -Items (Get-LastStartupItems)).Count -gt 0 -and (Test-FixOfferedInLastScan -FixId 'disableStartup' -AnySeverity) } `
     -DynamicItems {
         foreach ($item in @(Get-DisableableStartupItems -Items (Get-LastStartupItems) | Sort-Object Name)) {
             @{ Value = "$($item.Location)|$($item.Name)"; IsChecked = $false
@@ -100,7 +107,7 @@ New-FixDefinition -Id 'disableStartup' -CheckId 'performance' -Risk low -NeedsAd
     -StepsForItems { param($Chosen) foreach ($value in $Chosen) { ConvertTo-StartupStep -Value $value -Enabled $false } } `
     -Summarize { param($Context, $Results) Update-StartupChangesAfterRun -Context $Context -Enabled $false }
 
-New-FixDefinition -Id 'enableStartup' -CheckId 'performance' -Risk low -NeedsAdmin `
+New-FixDefinition -Id 'enableStartup' -Tier 'free' -Reversal reversible -CheckId 'performance' -Risk low -NeedsAdmin `
     -ExpectedMs 3000 -TimeoutMs 60000 -Steps @() `
     -OfferedFor @('perfStartupMany', 'perfStartupOK') -AnySeverity `
     -AvailableWhen { @(Get-MyStartupChanges).Count -gt 0 } `
@@ -115,7 +122,7 @@ New-FixDefinition -Id 'enableStartup' -CheckId 'performance' -Risk low -NeedsAdm
 
 # Offered on the Info card, so never in "Fix all safe issues" (only Warning and Critical cards count there), and on the
 # never-list by id. Not offered when a group policy sets Fast Startup.
-New-FixDefinition -Id 'turnOffFastStartup' -CheckId 'performance' -Risk low -NeedsAdmin `
+New-FixDefinition -Id 'turnOffFastStartup' -Tier 'pro' -Reversal reversible -CheckId 'performance' -Risk low -NeedsAdmin `
     -ExpectedMs 2000 -TimeoutMs 20000 -NoteKey 'fixes.turnOffFastStartup.note' `
     -Steps @(@{ Action = 'Set-FastStartupOff' }) `
     -OfferedFor @('perfFastStartupOn') -AnySeverity `
@@ -123,7 +130,9 @@ New-FixDefinition -Id 'turnOffFastStartup' -CheckId 'performance' -Risk low -Nee
     -AvailableWhen { Test-FixOfferedInLastScan -FixId 'turnOffFastStartup' -AnySeverity }
 
 # Restarting is often what a slow PC needs. Windows shows its own notice too; the countdown can cancel it.
-New-FixDefinition -Id 'restartPc' -Kind Restart -CheckId 'performance' -Risk medium `
+# Not offered while the long uptime is "my setting". The restart that lifts a block (Invoke-PcRestart) does not ask here.
+New-FixDefinition -Id 'restartPc' -Tier 'free' -Kind Restart -CheckId 'performance' -Risk medium `
     -ExpectedMs 2000 -TimeoutMs 20000 `
     -Steps @(@{ File = 'shutdown.exe'; Args = @('/r', '/t', '60', '/c', 'PC Scanner') }) `
-    -OfferedFor @('perfUptimeLong')
+    -OfferedFor @('perfUptimeLong') `
+    -AvailableWhen { -not (Test-FindingInLastScan -TextKey 'perfUptimeLong' -Accepted) }

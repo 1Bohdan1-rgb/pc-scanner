@@ -1,4 +1,4 @@
-<!--
+﻿<!--
     Template for one result card. Loaded once by PCScanner.ps1 and parsed per result (New-ResultCard).
     Uses DynamicResource so brushes/styles resolve from MainWindow.xaml once the card is in the window.
     Named elements are filled in from code; severity colours are applied from code too.
@@ -85,24 +85,32 @@
             </Border>
 
             <!-- Details (hidden until expanded) -->
-            <StackPanel x:Name="Details" Visibility="Collapsed" Margin="60,0,18,16">
+            <!-- the explanation: a little larger, crisp text (Display), section titles lighter than the usual caption -->
+            <StackPanel x:Name="Details" Visibility="Collapsed" Margin="60,0,18,16" TextElement.FontSize="13" TextOptions.TextFormattingMode="Display">
+                <StackPanel.Resources>
+                    <Style x:Key="CardSectionCaption" TargetType="TextBlock">
+                        <Setter Property="FontSize" Value="11.5"/>
+                        <Setter Property="FontWeight" Value="Bold"/>
+                        <Setter Property="Foreground" Value="{DynamicResource CardCaptionBrush}"/>
+                    </Style>
+                </StackPanel.Resources>
                 <Border Height="1" Background="{DynamicResource StrokeBrush}" Margin="0,0,0,12"/>
 
-                <TextBlock x:Name="DetailsCaption" Text="{DynamicResource card.whatsWrong}" Style="{DynamicResource CaptionText}"/>
-                <TextBlock x:Name="DetailsText" TextWrapping="Wrap" Margin="0,4,0,12" Foreground="{DynamicResource TextBrush}"/>
+                <TextBlock x:Name="DetailsCaption" Text="{DynamicResource card.whatsWrong}" Style="{StaticResource CardSectionCaption}"/>
+                <TextBlock x:Name="DetailsText" TextWrapping="Wrap" Margin="0,5,0,14" LineHeight="19" Foreground="{DynamicResource TextBrush}"/>
 
                 <StackPanel x:Name="WhySection">
-                    <TextBlock Text="{DynamicResource card.whyMore}" Style="{DynamicResource CaptionText}"/>
-                    <TextBlock x:Name="WhyText" TextWrapping="Wrap" Margin="0,4,0,12" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock Text="{DynamicResource card.whyMore}" Style="{StaticResource CardSectionCaption}"/>
+                    <TextBlock x:Name="WhyText" TextWrapping="Wrap" Margin="0,5,0,14" LineHeight="19" Foreground="{DynamicResource TextBrush}"/>
                 </StackPanel>
 
                 <StackPanel x:Name="StepsSection">
-                    <TextBlock Text="{DynamicResource card.howToFix}" Style="{DynamicResource CaptionText}"/>
+                    <TextBlock Text="{DynamicResource card.howToFix}" Style="{StaticResource CardSectionCaption}"/>
                     <StackPanel x:Name="StepsPanel" Margin="0,8,0,6"/>
                 </StackPanel>
 
                 <StackPanel x:Name="CommandSection">
-                    <TextBlock x:Name="CommandCaption" Text="{DynamicResource card.command}" Style="{DynamicResource CaptionText}" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="CommandCaption" Text="{DynamicResource card.command}" Style="{StaticResource CardSectionCaption}" Margin="0,4,0,0"/>
                     <Border Background="{DynamicResource CodeBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
                             CornerRadius="6" Padding="10,6,6,6" Margin="0,6,0,0">
                         <Grid>

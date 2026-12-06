@@ -9,6 +9,7 @@ Describe 'Last Windows update (Warning > 40 days, Critical > 70 days)' {
         @{ Days = 41; Expected = 'Warning' }
         @{ Days = 70; Expected = 'Warning' }       # boundary
         @{ Days = 71; Expected = 'Critical' }
+        @{ Days = 169; Expected = 'Critical' }     # a reported case: months without security updates stays Critical
     )
     foreach ($c in $cases) {
         It "last update $($c.Days) days ago = $($c.Expected)" {

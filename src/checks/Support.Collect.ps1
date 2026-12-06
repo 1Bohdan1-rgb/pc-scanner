@@ -45,6 +45,14 @@ function Get-LicenceFacts {
     [pscustomobject]@{ Status = [int]$product.LicenseStatus; Channel = [string]$product.ProductKeyChannel; GraceMinutes = [int]$product.GracePeriodRemaining; Found = $true }
 }
 
+# Windows 10 Extended Security Updates: an ESU add-on licence (its name / description says "ESU") that is activated.
+# Found = an ESU licence is installed; Active = one of them is licensed (LicenseStatus 1). Status only, never a key.
+function Get-EsuFacts {
+    $products = @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='$SupportWindowsAppId' AND PartialProductKey IS NOT NULL" `
+            -Property Name, Description, LicenseStatus -ErrorAction Stop | Where-Object { ('{0} {1}' -f $_.Name, $_.Description) -match '\bESU\b' })
+    [pscustomobject]@{ Found = $products.Count -gt 0; Active = @($products | Where-Object { [int]$_.LicenseStatus -eq 1 }).Count -gt 0 }
+}
+
 # Administrator: Win32_Tpm (+ Get-Tpm for "ready"). Without: tpmtool, whose first two lines are always
 # "present" and "version" (the labels may be translated, so only their order and values are used).
 function Get-TpmFacts {
@@ -85,10 +93,11 @@ function Get-HardwareFacts {
 }
 
 function Get-SupportFacts {
-    $facts = [pscustomobject]@{ Now = Get-Date; Windows = $null; Licence = $null; Tpm = $null; Firmware = $null; Hardware = $null; Office = $null; Errors = @{} }
+    $facts = [pscustomobject]@{ Now = Get-Date; Windows = $null; Licence = $null; Esu = $null; Tpm = $null; Firmware = $null; Hardware = $null; Office = $null; Errors = @{} }
     $parts = [ordered]@{
         windows  = { $facts.Windows = Get-WindowsVersionFacts }
         licence  = { $facts.Licence = Get-LicenceFacts }
+        esu      = { if ($facts.Windows -and -not $facts.Windows.Server -and [int]$facts.Windows.Build -lt 22000) { $facts.Esu = Get-EsuFacts } }      # Windows 10 only
         tpm      = { $facts.Tpm = Get-TpmFacts }
         firmware = { $facts.Firmware = Get-FirmwareFacts }
         hardware = { $facts.Hardware = Get-HardwareFacts }

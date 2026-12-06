@@ -192,6 +192,8 @@ function Start-SpaceScan {
     $state.UsedBytes = $null
     try { $d = New-Object IO.DriveInfo $state.Drive; $state.UsedBytes = [double]($d.TotalSize - $d.TotalFreeSpace) } catch { }
     $state.Error = $null
+    $state.Node = $null
+    $script:SpaceResults.Remove($state.Drive)      # reading again: the walk before is not the result of this one
     $state.Started = Get-Date
     $state.Job = Start-BackgroundJob -Dedicated -Files @($script:Paths.SpaceCollect) -Command 'Get-FolderSizeTree' -Parameters @{ Root = "$($state.Drive)\"; State = $state.Progress }
     Start-UiTask -Job $state.Job -OnDone 'Complete-SpaceScan' -TimeoutMs 600000 -Context @{ Token = $state.Token; Drive = $state.Drive; Progress = $state.Progress }

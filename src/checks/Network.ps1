@@ -5,11 +5,23 @@
     turns them into results on the UI thread, layer by layer like a support engineer would:
 
       net-1-adapter   is any Wi-Fi / Ethernet adapter connected?          Critical if none
+                      - Airplane mode on, or every adapter turned off by hand = offline on purpose: Info
       net-2-ip        did it get a real address and a gateway?           Critical on 169.254.x.x or no gateway
-      net-3-gateway   does the router answer?                            Warning if not but internet works
-      net-4-internet  do 1.1.1.1 and 8.8.8.8 answer, how fast?          Warning on loss > 0% or > 150 ms
-      net-5-dns       can names be turned into addresses?                Critical if internet works but DNS not
-      net-6-wifi      Wi-Fi signal strength (Wi-Fi only)                 Warning below 40%
+      net-3-gateway   does the router answer?                            Critical only if the internet is down too;
+                                                                         no ping reply but internet works = Info
+      net-4-internet  do 1.1.1.1 and 8.8.8.8 answer, how fast?          Critical if nothing answers (ping nor HTTP)
+                                                                         loss > 15% or > 150 ms = Info: a few pings
+                                                                         once, may be temporary
+      net-5-dns       can names be turned into addresses?                Critical only when confirmed (see below)
+      net-6-wifi      Wi-Fi signal strength (Wi-Fi only)                 Info below 40% (measured once: it changes
+                                                                         as the person moves)
+
+    Ping (ICMP) is blocked on many networks on purpose, so a missing ping reply alone never sinks the score:
+      - no ping reply at all, but Windows' HTTP connectivity test works = internet works (OK)
+      - one address never answers while the other does = that address blocks ping, not packet loss:
+        loss and speed are measured on the addresses that answer
+    DNS is Critical only when the internet works, two lookups of different names failed and Windows' HTTP test
+    (which needs DNS too) failed as well. One failed lookup alone = Warning.
 
     When 1 or 2 is Critical, 3-5 are not tested: nothing above a broken layer can work.
     Texts: src\lang\*.json under result.net*.
@@ -59,6 +71,12 @@ function ConvertTo-NetworkResults {
     }
     $p = $Facts.Primary
     if (-not $p) {
+        # taken offline on purpose (a state, not a fault) vs. no connection although one is wanted
+        $reason = if ($Facts.AirplaneMode -eq $true) { '@net.offline.airplane' } elseif ($Facts.AdaptersDisabled -eq $true) { '@net.offline.disabled' }
+        if ($reason) {
+            New-ScanResult -Id 'net-1-adapter' -CheckId 'network' -Severity Info -TextKey 'netOfflineByChoice' -Command $cmd.Adapter -TextArgs @{ reason = $reason }
+            return
+        }
         New-ScanResult -Id 'net-1-adapter' -CheckId 'network' -Severity Critical -TextKey 'netAdapterNone' -Command $cmd.Adapter
         return
     }
@@ -89,15 +107,19 @@ function ConvertTo-NetworkResults {
 
     # d) internet first: the gateway verdict depends on it
     $inet = @($Facts.Internet)
-    $sent = ($inet | Measure-Object -Property Sent -Sum).Sum
     $received = ($inet | Measure-Object -Property Received -Sum).Sum
-    $loss = if ($sent) { [int][math]::Round(100 * ($sent - $received) / $sent) } else { 100 }
+    # an address that never answers while another one does blocks ping (filtered): not packet loss
+    $answering = @($inet | Where-Object { $_.Received -gt 0 })
+    $silent = @($inet | Where-Object { -not ($_.Received -gt 0) })
+    $hostBlocked = $answering.Count -gt 0 -and $silent.Count -gt 0
+    $sent = ($answering | Measure-Object -Property Sent -Sum).Sum
+    $loss = if ($sent) { [int][math]::Round(100 * ($sent - ($answering | Measure-Object -Property Received -Sum).Sum) / $sent) } else { 100 }
     $latencies = @($inet | Where-Object { $null -ne $_.AvgMs } | ForEach-Object { $_.AvgMs })
     $avg = if ($latencies.Count) { [int][math]::Round(($latencies | Measure-Object -Average).Average) } else { $null }
     # ping blocked (common on company networks) but Windows' HTTP connectivity test works = internet is up
     $pingBlocked = $received -eq 0 -and $Facts.HttpOk -eq $true
     $internetUp = $received -gt 0 -or $pingBlocked
-    $inetArgs = @{ ms = $avg; loss = $loss }
+    $inetArgs = @{ ms = $avg; loss = $loss; blocked = (@($silent | ForEach-Object { $_.Target }) -join ', '); answered = (@($answering | ForEach-Object { $_.Target }) -join ', ') }
     for ($i = 0; $i -lt $inet.Count; $i++) {
         $n = $i + 1
         $inetArgs["t$n"] = $inet[$i].Target
@@ -107,28 +129,34 @@ function ConvertTo-NetworkResults {
     $inetKey = if ($pingBlocked) { 'netInternetPingBlocked' }
     elseif (-not $internetUp) { 'netInternetDown' }
     elseif ($loss -gt $script:NetLimits.LossPercent -or $avg -gt $script:NetLimits.LatencyMs) { 'netInternetSlow' }
+    elseif ($hostBlocked) { 'netInternetHostBlocked' }
     else { 'netInternetOK' }
-    $inetSeverity = @{ netInternetDown = 'Critical'; netInternetSlow = 'Warning'; netInternetOK = 'OK'; netInternetPingBlocked = 'OK' }[$inetKey]
+    $inetSeverity = @{ netInternetDown = 'Critical'; netInternetSlow = 'Info'; netInternetOK = 'OK'; netInternetPingBlocked = 'OK'; netInternetHostBlocked = 'OK' }[$inetKey]
     $inetCommand = $cmd.Internet.Replace('T1', [string]$inetArgs['t1']).Replace('T2', [string]$inetArgs['t2'])
 
-    # c) gateway / router
+    # c) gateway / router: one that ignores ping while the internet works is normal (many routers block ping)
     $g = $Facts.Gateway
     $gwKey = if ($g.Received -gt 0) { 'netGatewayOK' } elseif ($internetUp) { 'netGatewayNoPing' } else { 'netGatewayDown' }
-    $gwSeverity = @{ netGatewayOK = 'OK'; netGatewayNoPing = 'Warning'; netGatewayDown = 'Critical' }[$gwKey]
+    $gwSeverity = @{ netGatewayOK = 'OK'; netGatewayNoPing = 'Info'; netGatewayDown = 'Critical' }[$gwKey]
     New-ScanResult -Id 'net-3-gateway' -CheckId 'network' -Severity $gwSeverity -TextKey $gwKey `
         -Command $cmd.Gateway.Replace('TARGET', [string]$g.Target) `
         -TextArgs @{ gateway = $g.Target; sent = $g.Sent; received = $g.Received; ms = $g.AvgMs }
 
     New-ScanResult -Id 'net-4-internet' -CheckId 'network' -Severity $inetSeverity -TextKey $inetKey -TextArgs $inetArgs -Command $inetCommand
 
-    # e) DNS
-    $d = $Facts.Dns
-    $dnsKey = if ($d.Ok) { 'netDnsOK' } elseif ($internetUp) { 'netDnsBroken' } else { 'netDnsNoInternet' }
-    $dnsSeverity = @{ netDnsOK = 'OK'; netDnsBroken = 'Critical'; netDnsNoInternet = 'Warning' }[$dnsKey]
+    # e) DNS. One failed query is not proof: Critical only when a second name failed too and Windows' HTTP test
+    #    (which needs a working name lookup as well) did not work either. Otherwise Warning.
+    $first = $Facts.Dns
+    $retry = $Facts.DnsRetry
+    $d = if (-not $first.Ok -and $retry -and $retry.Ok) { $retry } else { $first }
+    $confirmed = $retry -and -not $retry.Ok -and $Facts.HttpOk -ne $true
+    $dnsKey = if ($d.Ok) { 'netDnsOK' } elseif (-not $internetUp) { 'netDnsNoInternet' } elseif ($confirmed) { 'netDnsBroken' } else { 'netDnsUnconfirmed' }
+    $dnsSeverity = @{ netDnsOK = 'OK'; netDnsBroken = 'Critical'; netDnsUnconfirmed = 'Warning'; netDnsNoInternet = 'Warning' }[$dnsKey]
     New-ScanResult -Id 'net-5-dns' -CheckId 'dns' -SortGroup 'network' -Severity $dnsSeverity -TextKey $dnsKey `
         -Command $cmd.Dns.Replace('NAME', [string]$d.Name) `
         -TextArgs @{
             name  = $d.Name
+            name2 = $(if ($retry) { $retry.Name } else { $none })
             ip    = $(if (@($d.Addresses).Count) { @($d.Addresses)[0] } else { $none })
             ms    = $d.Ms
             dns   = $ipArgs.dns
@@ -149,7 +177,7 @@ function Get-WifiResult {
         return
     }
     $weak = $wifi.SignalPercent -lt $script:NetLimits.SignalPercent
-    New-ScanResult -Id 'net-6-wifi' -CheckId 'network' -Severity $(if ($weak) { 'Warning' } else { 'OK' }) `
+    New-ScanResult -Id 'net-6-wifi' -CheckId 'network' -Severity $(if ($weak) { 'Info' } else { 'OK' }) `
         -TextKey $(if ($weak) { 'netWifiWeak' } else { 'netWifiOK' }) -Command $cmd `
         -TextArgs @{ ssid = $(if ($wifi.Ssid) { $wifi.Ssid } else { '@net.none' }); signal = $wifi.SignalPercent }
 }

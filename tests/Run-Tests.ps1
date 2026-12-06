@@ -15,7 +15,8 @@ Import-Module $pester.Path
 Write-Host ("Pester {0} - running tests in {1}" -f $pester.Version, $PSScriptRoot)
 Write-Host ''
 
-$run = Invoke-Pester -Script $PSScriptRoot -PassThru -Quiet
+# tests\vm\VmDriverSwap.Integration.ps1 changes a real driver: never here (not *.Tests.ps1, and its tag excluded too)
+$run = Invoke-Pester -Script $PSScriptRoot -ExcludeTag 'VmDriverSwap' -PassThru -Quiet
 
 # Pester 3.x uses .Result 'Passed' / 'Failed'; newer versions keep the same property on each test
 $tests = @($run.TestResult)

@@ -7,6 +7,20 @@
     and the object itself is never passed on.
 #>
 
+# Suspended protection: how many restarts are left before Windows resumes it by itself (0 = suspended until someone
+# resumes it). Win32_EncryptableVolume.GetSuspendCount only returns that number - no key data. $null if not readable.
+function Get-EncryptionSuspendCount {
+    param([string]$Drive)
+    try {
+        $ev = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -Filter "DriveLetter='$Drive'" -ErrorAction Stop
+        if (-not $ev) { return $null }
+        $r = Invoke-CimMethod -InputObject $ev -MethodName GetSuspendCount -ErrorAction Stop
+        if ([int]$r.ReturnValue -ne 0 -or $null -eq $r.SuspendCount) { return $null }
+        [int]$r.SuspendCount
+    }
+    catch { $null }
+}
+
 function Get-EncryptionFacts {
     $cv = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
     $edition = [string]$cv.EditionID
@@ -19,6 +33,7 @@ function Get-EncryptionFacts {
         Status    = $null                            # FullyDecrypted / FullyEncrypted / EncryptionInProgress / DecryptionInProgress / ...Paused
         Protected = $null                            # $true / $false
         Protectors = $null                           # how many key protectors (count only); 0 = waiting for activation
+        SuspendCount = $null                         # suspended: restarts left before Windows resumes it (0 = until resumed by hand)
         Percent   = $null
         Error     = $null
     }
@@ -38,6 +53,7 @@ function Get-EncryptionFacts {
             $facts.Protectors = @($volume.KeyProtector).Count      # a count only - never the protectors themselves
             $facts.Source = 'cmdlet'
             $volume = $null
+            if ($facts.Status -eq 'FullyEncrypted' -and -not $facts.Protected -and $facts.Protectors -gt 0) { $facts.SuspendCount = Get-EncryptionSuspendCount -Drive $facts.Drive }
             return $facts
         }
         catch { $facts.Error = $_.Exception.Message }

@@ -110,7 +110,8 @@
         "class": "@drv.class.Net",
         "code": 10,
         "meaning": "@drv.code.10",
-        "id": "PCI\\VEN_8086&DEV_A370"
+        "id": "PCI\\VEN_8086&DEV_A370",
+        "driverOffer": ""
       },
       "command": "Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0'"
     },
@@ -200,7 +201,7 @@
     {
       "id": "enc-1",
       "checkId": "bitlocker",
-      "severity": "Critical",
+      "severity": "Info",
       "textKey": "encSuspended",
       "args": {
         "drive": "C:",

@@ -52,6 +52,14 @@ function Get-TempProfileFacts {
 # Only for a domain account on a domain member while a domain controller answers (Applies = $false otherwise:
 # then there is no card at all). Days only: msDS-UserPasswordExpiryTimeComputed already includes
 # fine-grained password policies; 0 = must change at next sign-in, Int64.MaxValue = never expires.
+# Whole days until the password expires, as the card says them. Pure. Still valid for part of a day = 1 (not 0, which
+# the card reads as "has expired"); the moment it has passed = 0 or less.
+function ConvertTo-PasswordDaysLeft {
+    param([Parameter(Mandatory)][datetime]$Expiry, [Parameter(Mandatory)][datetime]$Now)
+    $days = ($Expiry - $Now).TotalDays
+    if ($days -gt 0) { [int][math]::Ceiling($days) } else { [int][math]::Floor($days) }
+}
+
 function Get-PasswordExpiryFacts {
     param([Parameter(Mandatory)]$User)
     $facts = [pscustomobject]@{ Applies = $false; DaysLeft = $null; NeverExpires = $false; MustChange = $false; Error = $null }
@@ -75,7 +83,7 @@ function Get-PasswordExpiryFacts {
         $value = if ($raw.Count) { [long]$raw[0] } else { $null }
         if (($uac -band 0x10000) -or $value -eq [long]::MaxValue) { $facts.NeverExpires = $true }
         elseif ($value -eq 0) { $facts.MustChange = $true; $facts.DaysLeft = 0 }
-        elseif ($null -ne $value) { $facts.DaysLeft = [int][math]::Floor(([DateTime]::FromFileTimeUtc($value) - [DateTime]::UtcNow).TotalDays) }
+        elseif ($null -ne $value) { $facts.DaysLeft = ConvertTo-PasswordDaysLeft -Expiry ([DateTime]::FromFileTimeUtc($value)) -Now ([DateTime]::UtcNow) }
         else { throw 'The domain did not return the password expiry.' }
     }
     catch { $facts.Error = Hide-UserSid $_.Exception.GetBaseException().Message }
@@ -99,23 +107,26 @@ function Get-ProfileLastUse {
     $null
 }
 
-# Bytes below $Roots within -BudgetMs; links are not followed. Complete = $false when time ran out (Bytes = at least).
+# Bytes below $Roots within -BudgetMs; links are not followed. Complete = $false when time ran out or a folder could
+# not be read (Bytes = at least); Denied = how many folders could not be read (other users' profiles need
+# Administrator rights).
 function Measure-ProfileBytes {
     param([string[]]$Roots, [int]$BudgetMs = 5000)
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $bytes = [long]0
+    $denied = 0
     $stack = New-Object System.Collections.Generic.Stack[IO.DirectoryInfo]
     foreach ($root in $Roots) { if ($root -and [IO.Directory]::Exists($root)) { $stack.Push((New-Object IO.DirectoryInfo $root)) } }
     while ($stack.Count) {
-        if ($clock.ElapsedMilliseconds -gt $BudgetMs) { return [pscustomobject]@{ Bytes = $bytes; Complete = $false } }
+        if ($clock.ElapsedMilliseconds -gt $BudgetMs) { return [pscustomobject]@{ Bytes = $bytes; Complete = $false; Denied = $denied } }
         $dir = $stack.Pop()
-        try { $entries = $dir.GetFileSystemInfos() } catch { continue }
+        try { $entries = $dir.GetFileSystemInfos() } catch { $denied++; continue }
         foreach ($entry in $entries) {
             if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
             if ($entry -is [IO.DirectoryInfo]) { $stack.Push($entry) } else { $bytes += $entry.Length }
         }
     }
-    [pscustomobject]@{ Bytes = $bytes; Complete = $true }
+    [pscustomobject]@{ Bytes = $bytes; Complete = ($denied -eq 0); Denied = $denied }
 }
 
 # Profiles of real accounts on this PC; "old" = not used for -OldDays, not loaded, and not the signed-in user
@@ -132,7 +143,7 @@ function Get-OldProfileFacts {
             $used -and $used -lt $limit
         })
     $size = Measure-ProfileBytes -Roots @($old | ForEach-Object { [string]$_.LocalPath }) -BudgetMs $BudgetMs
-    [pscustomobject]@{ Count = $profiles.Count; Old = $old.Count; OldBytes = $size.Bytes; SizeComplete = $size.Complete }
+    [pscustomobject]@{ Count = $profiles.Count; Old = $old.Count; OldBytes = $size.Bytes; SizeComplete = $size.Complete; SizeUnknown = ($size.Denied -gt 0 -and $size.Bytes -eq 0) }
 }
 
 # ---------- all of it ----------

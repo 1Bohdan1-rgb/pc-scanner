@@ -153,7 +153,7 @@ Describe 'Office: a part that cannot be read is a grey card, the rest still work
 
 Describe 'Office fixes' {
     It 'none of them is in "Fix all safe issues"' {
-        foreach ($id in 'clearTeamsCache', 'outlookSafeMode', 'openMailProfiles') { Test-FixBatchSafe -Fix $script:FixRegistry[$id] | Should Be $false }
+        foreach ($id in 'clearTeamsCache', 'outlookSafeMode') { Test-FixBatchSafe -Fix $script:FixRegistry[$id] | Should Be $false }
     }
     It '"Clear Teams cache": close Teams, then clear only the ticked caches, only if Teams was closed' {
         $fix = $script:FixRegistry['clearTeamsCache']
@@ -197,9 +197,9 @@ Describe 'Office fixes' {
         Get-OutlookSafeModeProblems -Running $true | Should Be 'fixes.outlookSafeMode.precheck.running'
         Get-OutlookSafeModeProblems -Running $false | Should Be $null
     }
-    It '"Open Mail profiles" runs exactly control mlcfg32.cpl' {
-        (Get-FixCommandText -Steps @(Resolve-FixSteps -Fix $script:FixRegistry['openMailProfiles'])) | Should Be 'control mlcfg32.cpl'
-        $script:FixRegistry['openMailProfiles'].OfferedFor.Count | Should Be 0       # Quick tools only
+    It '"Open Mail profiles" is gone: it only opened a Control Panel window, and only from Quick tools' {
+        $script:FixRegistry.Contains('openMailProfiles') | Should Be $false
+        $AllowedExecutables -contains 'control.exe' | Should Be $false
     }
     It 'the runner allowlist knows the new actions and only them' {
         foreach ($a in 'Stop-TeamsProcesses', 'Clear-TeamsCache', 'Start-OutlookSafeMode') { $AllowedActions -contains $a | Should Be $true }

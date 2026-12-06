@@ -91,7 +91,7 @@ Describe 'Search: index size' {
         Get-OfferedIds $card | Should Be 'rebuildSearchIndex'
     }
     It 'normal size = OK with the size' { Get-ResultText (Get-Srch (New-SearchFacts -IndexBytes 2GB) 'srch-3-index') 'title' | Should Be 'Search index size: 2 GB' }
-    It 'without Administrator rights = Info "not checked", never a guess' { (Get-Srch (New-SearchFacts -IndexBytes $null) 'srch-3-index').TextKey | Should Be 'srchIndexUnknown' }
+    It 'without Administrator rights = Info "not checked", never a guess' { Mock Test-ScanHadRights { $false }; (Get-Srch (New-SearchFacts -IndexBytes $null) 'srch-3-index').TextKey | Should Be 'srchIndexUnknown' }
     It 'the rebuild is not offered while the service is disabled (it could not be started again)' {
         $card = Get-Srch (New-SearchFacts -State 'Stopped' -StartMode 'Disabled' -IndexBytes 25GB) 'srch-3-index'
         $card.Severity | Should Be 'Warning'
@@ -144,16 +144,18 @@ Describe 'Browser: default browser and cache' {
         ConvertTo-BrowserKind 'SomethingHTML' | Should Be 'other'
         ConvertTo-BrowserKind '' | Should BeNullOrEmpty
     }
-    It 'cache above 2 GB = Warning, below = OK; one card per browser this user has used' {
+    It 'cache above 2 GB = Warning naming that browser, below = OK; one card for all browsers this user has used' {
         $results = @(ConvertTo-SearchResults -Facts (New-SearchFacts -Browsers @((New-Browser 'edge' 3GB), (New-Browser 'chrome' 400MB))))
-        (Get-Card $results 'brw-2-edge').Severity | Should Be 'Warning'
-        (Get-Card $results 'brw-2-edge').TextKey | Should Be 'brwCacheLarge'
-        (Get-Card $results 'brw-3-chrome').Severity | Should Be 'OK'
-        @(ConvertTo-SearchResults -Facts (New-SearchFacts -Browsers @()) | Where-Object { $_.Id -like 'brw-[23]-*' }).Count | Should Be 0
+        $card = Get-Card $results 'brw-2-cache'
+        $card.Severity | Should Be 'Warning'
+        $card.TextKey | Should Be 'brwCacheLarge'
+        Get-ResultText $card 'title' | Should Match '^Microsoft Edge cache is large'
+        (Get-Card @(ConvertTo-SearchResults -Facts (New-SearchFacts -Browsers @((New-Browser 'chrome' 400MB)))) 'brw-2-cache').Severity | Should Be 'OK'
+        @(ConvertTo-SearchResults -Facts (New-SearchFacts -Browsers @()) | Where-Object { $_.Id -like 'brw-2-*' }).Count | Should Be 0
     }
     It '"Clear browser cache" is offered on both, a running browser is named on the card' {
         $facts = New-SearchFacts -Browsers @(New-Browser 'edge' 300MB $true)
-        $card = Get-Srch $facts 'brw-2-edge'
+        $card = Get-Srch $facts 'brw-2-cache'
         $script:CheckFacts = @{ search = $facts }
         try { Get-OfferedIds $card | Should Be 'clearBrowserCache' } finally { $script:CheckFacts = @{} }
         Get-ResultText $card 'details' | Should Match 'running now'
@@ -167,11 +169,12 @@ Describe 'Browser: default browser and cache' {
     }
     It 'the summary names a browser that was still running (nothing deleted for it)' {
         $context = @{ Chosen = @('edge', 'chrome'); Run = [pscustomobject]@{ Steps = @(
-                    [pscustomobject]@{ Item = 'edge'; Error = 'still running'; TimedOut = $false; ExitCode = $null }
+                    [pscustomobject]@{ Item = 'edge'; Error = 'still running'; Reason = 'browserRunning'; TimedOut = $false; ExitCode = $null }
                     [pscustomobject]@{ Item = 'chrome'; Error = $null; TimedOut = $false; ExitCode = 0 }) } }
         $summary = Get-BrowserCacheSummary -Context $context -After (New-SearchFacts -Browsers @((New-Browser 'edge' 500MB), (New-Browser 'chrome' 10MB)))
-        $summary.Key | Should Be 'fixes.clearBrowserCache.result.running'
+        $summary.Key | Should Be 'fixes.clearBrowserCache.result.mixed'
         $summary.Arguments.browsers | Should Be 'Microsoft Edge'
+        $summary.Arguments.list | Should Match 'Microsoft Edge: not cleared - the browser is still running'
     }
     Context 'browser running' {
         It 'Clear-BrowserCache deletes nothing while the browser runs' {

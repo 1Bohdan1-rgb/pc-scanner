@@ -37,7 +37,7 @@ Describe 'Texts: en.json and uk.json are complete' {
             $text = Get-Content $file.FullName -Raw -Encoding UTF8
             foreach ($m in [regex]::Matches($text, "(?:'|""|@|DynamicResource\s+)([a-zA-Z]+(?:\.[A-Za-z0-9]+)+)")) {
                 $key = $m.Groups[1].Value
-                if ($sections -notcontains $key.Split('.')[0] -or $key -match '\.(ps1|json|xaml|exe)$') { continue }
+                if ($sections -notcontains $key.Split('.')[0] -or $key -match '\.(ps1|json|xaml|exe|log)$') { continue }
                 if ($script:ThresholdDefaults.Contains($key) -or $dynamic -contains $key) { continue }
                 if (@($tables.en.Keys | Where-Object { $_.StartsWith($key + '.') }).Count) { continue }      # used as a prefix
                 $key

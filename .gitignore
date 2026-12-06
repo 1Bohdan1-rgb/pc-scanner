@@ -10,8 +10,24 @@ settings.json
 # Startup items switched off by PC Scanner (names, per PC), written next to Start.bat
 startup-changes.json
 
+# Findings accepted as "my setting" (finding ids, per PC), written next to Start.bat
+acknowledged.json
+
+# The guardian's state (what was told / muted, when its levels ran; per PC), written next to Start.bat
+guardian-state.json
+# The guardian's request to open one of PC Scanner's tools (read once by PC Scanner, then deleted)
+guardian-open.json
+
 # The built agent, which can hold a server's address and key (tools\Build-Agent.ps1)
 dist/
 
+# The launcher built by tools\Build-Launcher.ps1 (Export-Public.ps1 builds a fresh one into every release)
+/PC Scanner.exe
+
+# The owner's unlock key (tools\New-OwnerUnlock.ps1): private, never committed
+owner-unlock.ps1
+
 # Archives: a packed agent or a copy of the project (pcs-agent.zip) is never committed
 *.zip
+# the owner's local Freemius override (sandbox token, environment): never committed, never released
+src/config/freemius.local.json

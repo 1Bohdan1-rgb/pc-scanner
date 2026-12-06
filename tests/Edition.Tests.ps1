@@ -19,7 +19,12 @@ Describe 'Edition: the stand-ins for the remote module refuse' {
         $agent = New-ScanContext -Source Agent -TargetHost 'PC-2' -Elevated $true
         $agent | Add-Member -NotePropertyName AgentSessionId -NotePropertyValue 7
         Test-AgentFixContext -Context $agent | Should Be $false
-        @(Get-AgentOfferedFixes -Result (New-ScanResult -CheckId network -Severity Warning -TextKey netDnsFail -Source Agent)).Count | Should Be 0
+        # a real DNS failure card for which this PC's own scan DOES offer a fix ("Flush DNS cache"): the stand-in
+        # must still offer nothing for another PC (a made-up key would pass without proving it)
+        $dnsCard = New-ScanResult -CheckId network -Severity Critical -TextKey netDnsBroken -Source Agent
+        Get-ResultText $dnsCard 'title' | Should Match 'DNS'      # a key with a text (a made-up one has none)
+        $script:FixRegistry['flushDns'].OfferedFor -contains $dnsCard.TextKey | Should Be $true
+        @(Get-AgentOfferedFixes -Result $dnsCard).Count | Should Be 0
         { Invoke-AgentFix -FixId 'flushDns' } | Should Throw 'no remote module'
         { Start-AgentFixRun -Context @{ Fix = @{ Id = 'flushDns' } } } | Should Throw 'no remote module'
     }

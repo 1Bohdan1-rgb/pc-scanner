@@ -33,9 +33,14 @@ Describe 'Page layout: the window' {
         (& $named 'ScanButton').ParentNode.GetAttribute('Grid.Row') | Should Be '1'
     }
     It 'what may not fit is in the panel scroll area' {
-        foreach ($name in 'PermissionCheck', 'QuickRadio', 'ProfileWork', 'ToolsToggle') {
+        foreach ($name in 'PermissionCheck', 'ScanHint', 'ProfileWork') {
             @((& $named $name).SelectNodes('ancestor::*[@*[local-name()="Name"]="ScanScroll"]')).Count | Should Be 1
         }
+    }
+    It 'Quick tools are a strip in the results area (page scroll), not in the scan panel' {
+        @((& $named 'ToolsSection').SelectNodes('ancestor::*[@*[local-name()="Name"]="ScanPanel"]')).Count | Should Be 0
+        @((& $named 'ToolsSection').SelectNodes('ancestor::*[@*[local-name()="Name"]="PageScroll"]')).Count | Should Be 1
+        (& $named 'ToolsSection').GetAttribute('Visibility') | Should Be 'Collapsed'      # until a scan has finished
     }
     It 'the window can be small enough for one column and a small laptop' {
         [int]$xml.DocumentElement.MinWidth | Should BeLessThan $script:SingleColumnBelow

@@ -15,6 +15,8 @@
     Rules:
       - Remove / clean / open buttons only for this PC's own results (scan source Local). A remote or agent scan shows
         the sizes it brought along (programs and quick sizes, part of the disk facts), without any button.
+      - View only: no Remove and no Clean, here and again in the code that would run them; only "Open folder".
+      - Every removal and cleanup is in the action log: a line before it starts (no line = it does not start) and the result.
       - Nothing here deletes a program's folder: removing ALWAYS means starting that program's own uninstaller,
         after the person confirmed it. The uninstaller then asks its own questions.
       - Not a fix: not in the allowlist and never part of "Fix all safe issues".
@@ -49,6 +51,21 @@ function Get-DiskUsageHeaderDrive {
 function Test-DiskUsageActionsAllowed {
     param($Context = (Get-ActiveScanContext))
     Test-FixesAllowed -Context $Context
+}
+
+# The gate for everything in this window that removes or cleans.
+function Test-DiskUsageChangesAllowed {
+    param($Context = (Get-ActiveScanContext))
+    -not $script:ViewOnlyMode -and [bool](Test-DiskUsageActionsAllowed -Context $Context)
+}
+
+# $true = refused (and logged): PC Scanner is in view-only mode.
+function Stop-DiskUsageInViewOnly {
+    param([Parameter(Mandatory)][string]$Id)
+    if (-not $script:ViewOnlyMode) { return $false }
+    Write-ActionLog -FixId $Id -Result 'not run: PC Scanner runs in view-only mode'
+    Show-ViewOnlyBlocked -Title (Get-Text -Key 'diskUsage.title')
+    return $true
 }
 
 function ConvertTo-ComparablePath {
@@ -141,8 +158,9 @@ function Find-FolderUninstaller {
       open       anything else: File Explorer, nothing is removed
 #>
 function Get-HeavyFolderAction {
-    param([Parameter(Mandatory)][string]$Path, [string]$Uninstaller, [object[]]$Programs = @(), [bool]$ActionsAllowed)
+    param([Parameter(Mandatory)][string]$Path, [string]$Uninstaller, [object[]]$Programs = @(), [bool]$ActionsAllowed, [bool]$ViewOnly = $script:ViewOnlyMode)
     if (-not $ActionsAllowed) { return [pscustomobject]@{ Kind = 'none' } }
+    if ($ViewOnly) { return [pscustomobject]@{ Kind = 'open'; Path = $Path } }
     $program = Find-ProgramByLocation -Path $Path -Programs $Programs
     if ($program) { return [pscustomobject]@{ Kind = 'uninstall'; Name = $program.Name; Command = Get-ProgramUninstallCommand -Program $program } }
     if ($Uninstaller) { return [pscustomobject]@{ Kind = 'uninstall'; Name = Split-Path -Leaf (ConvertTo-ComparablePath $Path); Command = '"{0}"' -f $Uninstaller } }
@@ -150,18 +168,18 @@ function Get-HeavyFolderAction {
 }
 
 function Get-ProgramAction {
-    param([Parameter(Mandatory)]$Program, [bool]$ActionsAllowed)
+    param([Parameter(Mandatory)]$Program, [bool]$ActionsAllowed, [bool]$ViewOnly = $script:ViewOnlyMode)
     $command = Get-ProgramUninstallCommand -Program $Program
-    if (-not $ActionsAllowed -or -not $command) { return [pscustomobject]@{ Kind = 'none' } }
+    if (-not $ActionsAllowed -or $ViewOnly -or -not $command) { return [pscustomobject]@{ Kind = 'none' } }
     [pscustomobject]@{ Kind = 'uninstall'; Name = $Program.Name; Command = $command }
 }
 
 # Temp files and the Recycle Bin can be cleaned (PC Scanner's own safe cleanup); Downloads only opened.
 function Get-QuickItemAction {
-    param([Parameter(Mandatory)][ValidateSet('temp', 'recycle', 'downloads')][string]$Item, $Size, [bool]$ActionsAllowed)
+    param([Parameter(Mandatory)][ValidateSet('temp', 'recycle', 'downloads')][string]$Item, $Size, [bool]$ActionsAllowed, [bool]$ViewOnly = $script:ViewOnlyMode)
     if (-not $ActionsAllowed -or -not $Size -or -not $Size.Exists) { return [pscustomobject]@{ Kind = 'none' } }
     if ($Item -eq 'downloads') { return [pscustomobject]@{ Kind = 'open'; Path = [string]$Size.Path } }
-    if ([long]$Size.Bytes -le 0) { return [pscustomobject]@{ Kind = 'none' } }
+    if ($ViewOnly -or [long]$Size.Bytes -le 0) { return [pscustomobject]@{ Kind = 'none' } }
     [pscustomobject]@{ Kind = 'clean'; Item = $Item }
 }
 
@@ -251,6 +269,7 @@ function Complete-DiskUsageFactsRead {
     if ($ErrorText -or -not $Output) {
         Write-Log -Level WARN -Message ('Disk usage: programs and sizes could not be read: {0}' -f (Hide-SpacePaths -Text $(if ($ErrorText) { $ErrorText } else { 'no result' })))
         $state.UsageFailed = $true
+        $state.Usage = $null      # not the sizes of the read before
     }
     else {
         $state.Usage = $Output
@@ -283,6 +302,7 @@ function Complete-DiskUsageWalk {
         Write-Log ('Disk usage: drive {0} read in {1:N1} s: {2} files, {3} folders, {4} skipped.' -f $Context.Drive, ($Output.Ms / 1000), $Output.Files, $Output.Folders, $Output.Skipped)
     }
     elseif ($ErrorText -or ($Output -and $Output.Error) -or -not $Output) {
+        $script:SpaceResults.Remove($Context.Drive)
         Write-Log -Level WARN -Message ('Disk usage: drive {0} could not be read: {1}' -f $Context.Drive, (Hide-SpacePaths -Text $(if ($ErrorText) { $ErrorText } elseif ($Output) { $Output.Error } else { 'no result' })))
     }
     $state = $script:DiskUsageDialog
@@ -303,6 +323,7 @@ function Step-DiskUsageDialog {
         if ($ended) {
             $state.Uninstaller = $null
             Write-Log 'Disk usage: the uninstaller has ended; reading the programs again.'
+            Write-ActionLog -FixId 'diskUsageUninstall' -Result 'the uninstaller ended; removal not verified'
             Start-DiskUsageFactsRead
         }
     }
@@ -344,7 +365,7 @@ function Update-DiskUsageDialog {
     $usage = $state.Usage
     $ui.Root.Title = Get-Text -Key 'diskUsage.title'
     $ui.TitleText.Text = Get-Text -Key 'diskUsage.heading' -Arguments @{ drive = $state.Drive }
-    $ui.ModeText.Text = Get-Text -Key $(if ($state.Local) { 'diskUsage.modeLocal' } else { 'diskUsage.modeRemote' })
+    $ui.ModeText.Text = Get-Text -Key $(if (-not $state.Local) { 'diskUsage.modeRemote' } elseif ($script:ViewOnlyMode) { 'diskUsage.modeViewOnly' } else { 'diskUsage.modeLocal' })
     $ui.RefreshButton.Visibility = if ($state.Local) { 'Visible' } else { 'Collapsed' }
     $ui.AllFoldersButton.Visibility = if ($state.Local) { 'Visible' } else { 'Collapsed' }
     $ui.RefreshButton.IsEnabled = -not $state.WalkJob -and -not $state.UsageJob
@@ -530,7 +551,9 @@ function Open-DiskUsageFolder {
 # Starts the program's own uninstaller after the person agreed. Nothing is deleted by PC Scanner itself.
 function Invoke-DiskUsageUninstall {
     param([string]$Name, [string]$Command)
+    if (Stop-DiskUsageInViewOnly -Id 'diskUsageUninstall') { return }
     $state = $script:DiskUsageDialog
+    if (Stop-DiskUsageChange -Id 'diskUsageUninstall') { return }
     if ($state.Uninstaller) { Show-DiskUsageNotice -Key 'diskUsage.uninstallRunning'; return }
     $parts = Split-UninstallCommand -CommandLine $Command
     if (-not $parts) { Show-DiskUsageNotice -Key 'diskUsage.uninstallFailed'; return }
@@ -539,6 +562,8 @@ function Invoke-DiskUsageUninstall {
         -Notes @((Get-Text -Key 'diskUsage.uninstallNote')) -Command $Command `
         -ConfirmText (Get-Text -Key 'diskUsage.action.uninstall') -CancelText (Get-Text -Key 'dialog.cancel')
     if (-not $confirmed) { return }
+    if (-not (Test-DiskUsageChangesAllowed)) { return }      # the dialog was open: asked again
+    if (-not (Write-DeletionStart -FixId 'diskUsageUninstall')) { Show-NotLogged; return }
     try {
         $start = @{ FilePath = $parts.File; PassThru = $true; ErrorAction = 'Stop' }
         if ($parts.Arguments) { $start.ArgumentList = $parts.Arguments }
@@ -546,39 +571,79 @@ function Invoke-DiskUsageUninstall {
     }
     catch {
         Write-Log -Level WARN -Message ('Disk usage: an uninstaller could not be started: {0}' -f (Hide-SpacePaths -Text $_.Exception.Message))
+        Write-ActionLog -FixId 'diskUsageUninstall' -Result 'failed: the uninstaller could not be started'
         Show-DiskUsageNotice -Key 'diskUsage.uninstallFailed'
         return
     }
     Write-Log 'Disk usage: a program''s own uninstaller was started.'
+    Write-ActionLog -FixId 'diskUsageUninstall' -Result 'the program''s own uninstaller was started; whether it removed anything is not known'
     $state.Timer.Start()
+}
+
+# A change still runs, or a stop was not confirmed: this window starts no other one.
+function Stop-DiskUsageChange {
+    param([Parameter(Mandatory)][string]$Id)
+    $change = Get-ChangeState
+    if ($change -eq 'free') { return $false }
+    Write-ActionLog -FixId $Id -Result $script:RunEndLog[$change]
+    Show-ChangeRefused -State $change -Title (Get-Text -Key 'diskUsage.title')
+    return $true
 }
 
 # Temp files / Recycle Bin: the same safe cleanup as "Free up disk space" (only files older than a day and not in use
 # from the temp folders; the Recycle Bin of this account on the Windows drive).
 function Invoke-DiskUsageClean {
     param([Parameter(Mandatory)][ValidateSet('temp', 'recycle')][string]$Item)
+    if (Stop-DiskUsageInViewOnly -Id "diskUsageClean.$Item") { return }
     $state = $script:DiskUsageDialog
     if ($state.CleanJob) { return }
     if ($script:FixInProgress) { Show-DiskUsageNotice -Key 'diskUsage.fixRunning'; return }
+    if (Stop-DiskUsageChange -Id "diskUsageClean.$Item") { return }
     $notes = @((Get-Text -Key "diskUsage.clean.${Item}Note"))
     $confirmed = Show-ConfirmDialog -Title (Get-Text -Key "diskUsage.clean.${Item}Title") -Message (Get-Text -Key "diskUsage.clean.${Item}Text") -Notes $notes `
         -ConfirmText (Get-Text -Key 'diskUsage.action.clean') -CancelText (Get-Text -Key 'dialog.cancel')
     if (-not $confirmed) { return }
+    if (-not (Test-DiskUsageChangesAllowed)) { return }      # the dialog was open: asked again
+    if (Stop-DiskUsageChange -Id "diskUsageClean.$Item") { return }
     $command = if ($Item -eq 'temp') { 'Clear-TempFolders' } else { 'Clear-UserRecycleBin' }
-    $state.CleanJob = Start-BackgroundJob -Dedicated -Files @($script:Paths.FixRunner) -Command $command
-    Start-UiTask -Job $state.CleanJob -OnDone 'Complete-DiskUsageClean' -TimeoutMs 600000 -Context @{ Token = $state.Token; Item = $Item }
+    if (-not (Write-DeletionStart -FixId "diskUsageClean.$Item" -Command $command)) { Show-NotLogged; return }
+    $control = [hashtable]::Synchronized(@{ Cancel = $false })
+    $state.CleanJob = Start-BackgroundJob -Dedicated -Files @($script:Paths.FixRunner) -Command 'Invoke-ContainedClean' -Parameters @{ Name = $command; Progress = $control }
+    # the runner allows 10 min and confirms the stop; this is only the backstop behind it
+    Start-UiTask -Job $state.CleanJob -OnDone 'Complete-DiskUsageClean' -TimeoutMs 900000 -Context @{ Token = $state.Token; Item = $Item } -Control $control
     Write-Log "Disk usage: cleaning $Item."
     Update-DiskUsageDialog
 }
 
 function Complete-DiskUsageClean {
     param($Output, [string]$ErrorText, [hashtable]$Context)
-    if ($ErrorText) { Write-Log -Level WARN -Message ('Disk usage: cleaning {0} failed: {1}' -f $Context.Item, (Hide-SpacePaths -Text $ErrorText)) }
-    else { Write-Log ('Disk usage: {0}' -f (Hide-SpacePaths -Text ([string]$Output))) }
+    if (-not $ErrorText -and -not $Output) { $ErrorText = 'no result' }
+    $id = "diskUsageClean.$($Context.Item)"
+    $unconfirmed = (Get-RunEnd -Run $Output -ErrorText $ErrorText) -eq 'stopUnconfirmed'
+    if ($unconfirmed) {
+        if (-not $ErrorText) { $ErrorText = 'stop not confirmed' }
+        Write-ActionLog -FixId $id -Result $script:RunEndLog.stopUnconfirmed
+        Update-FixButtonsEnabled
+    }
+    if ($ErrorText) {
+        $text = Hide-SpacePaths -Text $ErrorText
+        Write-Log -Level WARN -Message ('Disk usage: cleaning {0} failed: {1}' -f $Context.Item, $text)
+        Write-ActionLog -FixId $id -Result 'failed or not verified: part may have been deleted' -Output $text
+    }
+    else {
+        $text = Hide-SpacePaths -Text ([string]$Output)
+        Write-Log ('Disk usage: {0}' -f $text)
+        Write-ActionLog -FixId $id -Result 'finished' -Output $text
+    }
+    if ($script:CloseWhenStopped -and -not $unconfirmed) { Close-WhenStopped; return }
+    if ($unconfirmed) {
+        $script:CloseWhenStopped = $false
+        Show-RestartRequired -TitleKey 'fix.block.unconfirmedTitle' -MessageKey 'fix.block.unconfirmedText'
+    }
     $state = $script:DiskUsageDialog
     if (-not $state -or $state.Token -ne $Context.Token) { return }
     $state.CleanJob = $null
-    if ($ErrorText) { Show-DiskUsageNotice -Key 'diskUsage.clean.failed' }
+    if ($ErrorText -and -not $unconfirmed) { Show-DiskUsageNotice -Key 'diskUsage.clean.failed' }
     Start-DiskUsageFactsRead
     Update-DiskUsageDialog
 }

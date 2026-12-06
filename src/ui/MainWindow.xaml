@@ -2,7 +2,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="{DynamicResource app.windowTitle}"
-    Width="1200" Height="800" MinWidth="600" MinHeight="480"
+    Width="1100" Height="720" MinWidth="600" MinHeight="480" WindowState="Normal"
     WindowStartupLocation="CenterScreen"
     Background="#202020" Foreground="#F3F3F3"
     FontFamily="Segoe UI" FontSize="13"
@@ -33,6 +33,16 @@
         <SolidColorBrush x:Key="InfoSoftBrush"      Color="#3360B4FF"/>
         <SolidColorBrush x:Key="UnknownBrush"       Color="#A0A0A0"/>
         <SolidColorBrush x:Key="UnknownSoftBrush"   Color="#2EA0A0A0"/>
+        <!-- Premium (the paid subscription): turquoise, its own colour - never a severity's -->
+        <SolidColorBrush x:Key="PremiumBrush"       Color="#3FD7C5"/>
+        <SolidColorBrush x:Key="PremiumSoftBrush"   Color="#263FD7C5"/>
+        <!-- the "PRO - Guardian" tag on a driver button: a solid dark chip with light green text, readable on the blue
+             accent button and on a plain one alike (a see-through green one vanished on the accent) -->
+        <SolidColorBrush x:Key="ProTagBrush"        Color="#0F2418"/>
+        <SolidColorBrush x:Key="ProTagTextBrush"    Color="#9BEA8E"/>
+        <SolidColorBrush x:Key="ProTagStrokeBrush"  Color="#6CCB5F"/>
+        <!-- a result card's explanation: its section titles, lighter than the usual caption (readability) -->
+        <SolidColorBrush x:Key="CardCaptionBrush"   Color="#C8C8C8"/>
 
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
         <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
@@ -356,6 +366,12 @@
                 <TextBlock Text="&#xE896;" Style="{StaticResource IconText}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock x:Name="UpdateText" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <!-- the release's notes from GitHub, as plain text (ConvertTo-ReleaseNotesText) -->
+                    <StackPanel x:Name="UpdateNotesPanel" Visibility="Collapsed" Margin="0,4,0,0">
+                        <TextBlock Text="{DynamicResource update.notesTitle}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <!-- no scroll area of its own (the window has two): the text is kept short instead -->
+                        <TextBlock x:Name="UpdateNotes" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextBrush}"/>
+                    </StackPanel>
                     <TextBlock x:Name="UpdateNote" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,2,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </StackPanel>
                 <Button x:Name="UpdateButton" Grid.Column="2" Style="{StaticResource AccentButton}" Margin="12,0,0,0" MinWidth="100" VerticalAlignment="Center">
@@ -404,7 +420,6 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <TextBlock Text="{DynamicResource app.subtitle}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
                 </StackPanel>
             </StackPanel>
 
@@ -433,6 +448,13 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE838;" Style="{StaticResource IconText}" Margin="0,0,8,0"/>
                         <TextBlock Text="{DynamicResource top.openLogs}"/>
+                    </StackPanel>
+                </Button>
+                <!-- "Send feedback": opens the feedback form in the browser (Open-FeedbackForm); nothing about the PC is sent -->
+                <Button x:Name="FeedbackButton" Margin="8,0,0,0" ToolTip="{DynamicResource top.feedbackTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE939;" Style="{StaticResource IconText}" Margin="0,0,8,0"/>
+                        <TextBlock Text="{DynamicResource top.feedback}"/>
                     </StackPanel>
                 </Button>
                 <!-- "About": name, version, author, what it does and does not do (Show-AboutDialog) -->
@@ -478,24 +500,9 @@
                             </CheckBox>
                         </Border>
 
-                        <TextBlock Text="{DynamicResource scan.type}" Style="{StaticResource CaptionText}" Margin="0,18,0,6"/>
-                        <Border Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="3">
-                            <UniformGrid Columns="2">
-                                <RadioButton x:Name="QuickRadio" GroupName="ScanMode" IsChecked="True" Style="{StaticResource SegmentButton}">
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource scan.quick}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                        <TextBlock Text="{DynamicResource scan.quickTime}" FontSize="11" Opacity="0.75" HorizontalAlignment="Center"/>
-                                    </StackPanel>
-                                </RadioButton>
-                                <RadioButton x:Name="FullRadio" GroupName="ScanMode" Style="{StaticResource SegmentButton}">
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource scan.full}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                        <TextBlock Text="{DynamicResource scan.fullTime}" FontSize="11" Opacity="0.75" HorizontalAlignment="Center"/>
-                                    </StackPanel>
-                                </RadioButton>
-                            </UniformGrid>
-                        </Border>
-                        <TextBlock x:Name="ModeHint" FontSize="12" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap" Margin="2,8,0,0"/>
+                        <!-- ONE scan (1.2), no type to choose: what it covers and how long (Update-ScanHint). Driver updates are
+                             a step of their own after it (the "Drivers" block in the results, src\drivers\DriverStep.ps1). -->
+                        <TextBlock x:Name="ScanHint" FontSize="12" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap" Margin="2,10,0,0"/>
 
                         <TextBlock Text="{DynamicResource profile.caption}" Style="{StaticResource CaptionText}" Margin="0,18,0,6"/>
                         <Border Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="3">
@@ -520,30 +527,6 @@
                              the remote module (src\remote) puts "Scan another PC" and "Operator console" in it. -->
                         <StackPanel x:Name="ExtraActionsPanel" Margin="0,8,0,0"/>
 
-                        <!-- Quick tools: the allowlisted fixes, runnable even when everything is OK (collapsed by default) -->
-                        <Border x:Name="ToolsSection" Margin="0,18,0,0" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
-                            <StackPanel>
-                                <Button x:Name="ToolsToggle" Style="{StaticResource GhostButton}" Padding="2,4" HorizontalContentAlignment="Stretch">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="&#xE90F;" Style="{StaticResource IconText}" Margin="0,0,8,0"/>
-                                        <TextBlock Grid.Column="1" Text="{DynamicResource tools.title}" FontSize="13" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextBrush}"/>
-                                        <TextBlock x:Name="ToolsChevron" Grid.Column="2" Text="&#xE70D;" Style="{StaticResource IconText}"
-                                                   FontSize="11" RenderTransformOrigin="0.5,0.5"/>
-                                    </Grid>
-                                </Button>
-                                <StackPanel x:Name="ToolsPanel" Visibility="Collapsed" Margin="0,8,0,0">
-                                    <TextBlock Text="{DynamicResource tools.hint}" FontSize="12" TextWrapping="Wrap"
-                                               Foreground="{StaticResource TextTertiaryBrush}" Margin="0,0,0,8"/>
-                                    <StackPanel x:Name="ToolsList"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
                         <Border Background="{StaticResource InsetBrush}" CornerRadius="6" Padding="10,7" Margin="0,14,0,0"
                                 ToolTip="{DynamicResource scan.mockNoteTip}">
                             <Grid>
@@ -684,8 +667,19 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0">
+                <!-- The health score and, where PRO is not active, the Premium block next to it (1 : 1.5). Below 1150 wide the
+                     block goes under the score; without it the score has the whole row (Update-HealthRow) -->
+                <Grid x:Name="HealthRow" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="HealthColumn" Width="*" MinWidth="300"/>
+                        <ColumnDefinition x:Name="PremiumColumn" Width="0"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
                 <!-- PC health score 0-100 (Get-HealthScore / Update-HealthScore) -->
-                <Border x:Name="HealthPanel" Style="{StaticResource Card}" Padding="18,12" Margin="0,0,0,10"
+                <Border x:Name="HealthPanel" Style="{StaticResource Card}" Padding="18,12"
                         ToolTip="{DynamicResource health.tip}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -700,10 +694,307 @@
                         <TextBlock x:Name="HealthEmoji" Grid.Column="1" FontFamily="Segoe UI Emoji" FontSize="26" Margin="18,0,0,0" VerticalAlignment="Center"/>
                         <StackPanel Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock x:Name="HealthVerdict" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}"/>
-                            <TextBlock Text="{DynamicResource health.caption}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <TextBlock x:Name="HealthCaption" Text="{DynamicResource health.caption}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
                         </StackPanel>
                     </Grid>
                 </Border>
+
+                    <!-- Premium (1.2, step 1 of the premium screen): its own compact block next to the health score, made to stand above the other cards - a deep
+                         turquoise-green gradient, a soft glow under it, a fine glowing frame, the guardian mascot large as its
+                         hero, a "PREMIUM" badge with a shield, one bold line and a quiet note, and "Learn more". Shown where PRO
+                         is not active (Update-GuardianOffer). Its click opens the full description panel
+                         (Show-PremiumPanel); nothing is bought or paid. A Button, so it is reachable from the keyboard -->
+                    <Button x:Name="PremiumKey" Grid.Column="1" Margin="10,0,0,0" Visibility="Collapsed" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                            HorizontalContentAlignment="Stretch" ToolTip="{DynamicResource premium.key.tip}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Grid RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform>
+                                        <TranslateTransform x:Name="Lift" Y="0"/>
+                                    </Grid.RenderTransform>
+                                    <!-- the glow: the shadow of a plain shape behind (the text above it stays crisp) -->
+                                    <Border x:Name="GlowShape" CornerRadius="12" Background="#0E2B29">
+                                        <Border.Effect>
+                                            <DropShadowEffect Color="#3FD7C5" BlurRadius="24" ShadowDepth="0" Opacity="0.26"/>
+                                        </Border.Effect>
+                                    </Border>
+                                    <!-- the body: dark into a deep turquoise-green -->
+                                    <Border CornerRadius="12">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#17191B" Offset="0"/>
+                                                <GradientStop Color="#102A29" Offset="0.4"/>
+                                                <GradientStop Color="#0E4642" Offset="0.78"/>
+                                                <GradientStop Color="#125C4C" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <!-- a soft sheen from above -->
+                                    <Border CornerRadius="12" IsHitTestVisible="False">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#12FFFFFF" Offset="0"/>
+                                                <GradientStop Color="#00FFFFFF" Offset="0.5"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <!-- the fine glowing frame: turquoise into green, quieter in the middle -->
+                                    <Border CornerRadius="12" BorderThickness="1" IsHitTestVisible="False">
+                                        <Border.BorderBrush>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#D03FD7C5" Offset="0"/>
+                                                <GradientStop Color="#383FD7C5" Offset="0.5"/>
+                                                <GradientStop Color="#D06CCB5F" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.BorderBrush>
+                                    </Border>
+                                    <Border x:Name="Shine" CornerRadius="12" Background="#FFFFFF" Opacity="0" IsHitTestVisible="False"/>
+                                    <ContentPresenter/>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <!-- hover / keyboard focus: it rises a little and glows more; pressed: it settles -->
+                                    <MultiTrigger>
+                                        <MultiTrigger.Conditions>
+                                            <Condition Property="IsMouseOver" Value="True"/>
+                                        </MultiTrigger.Conditions>
+                                        <MultiTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="-2" Duration="0:0:0.18"/>
+                                                    <DoubleAnimation Storyboard.TargetName="GlowShape" Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0.5" Duration="0:0:0.18"/>
+                                                    <DoubleAnimation Storyboard.TargetName="Shine" Storyboard.TargetProperty="Opacity" To="0.03" Duration="0:0:0.18"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </MultiTrigger.EnterActions>
+                                        <MultiTrigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.25"/>
+                                                    <DoubleAnimation Storyboard.TargetName="GlowShape" Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0.26" Duration="0:0:0.25"/>
+                                                    <DoubleAnimation Storyboard.TargetName="Shine" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </MultiTrigger.ExitActions>
+                                    </MultiTrigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Trigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="GlowShape" Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0.5" Duration="0:0:0.18"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.EnterActions>
+                                        <Trigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="GlowShape" Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0.26" Duration="0:0:0.25"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.ExitActions>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="Shine" Property="Opacity" Value="0.06"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <Grid Margin="14,8,16,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <!-- the hero: the guardian, large, in a soft halo -->
+                            <Grid Width="78" Margin="0,0,14,0" VerticalAlignment="Center">
+                                <Ellipse Width="84" Height="84" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <Ellipse.Fill>
+                                        <RadialGradientBrush>
+                                            <GradientStop Color="#503FD7C5" Offset="0"/>
+                                            <GradientStop Color="#183FD7C5" Offset="0.55"/>
+                                            <GradientStop Color="#003FD7C5" Offset="1"/>
+                                        </RadialGradientBrush>
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <Image x:Name="PremiumKeyImage" Height="92" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Grid>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <!-- the badge: small, letter-spaced, with a shield -->
+                                <Border HorizontalAlignment="Left" CornerRadius="9" Padding="7,2,9,3" Background="#1F3FD7C5" BorderBrush="#6E3FD7C5" BorderThickness="1">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xEA18;" Style="{StaticResource IconText}" FontSize="9.5" Margin="0,0,5,0" Foreground="{StaticResource PremiumBrush}"/>
+                                        <TextBlock x:Name="PremiumKeyBadge" Text="{DynamicResource premium.key.badge}" FontSize="9.5" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" Foreground="#C9F6EF"/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="PremiumKeyLine" Text="{DynamicResource premium.key.line}" Margin="0,6,0,0" FontSize="17" FontWeight="Bold"
+                                           TextWrapping="Wrap" Foreground="#FFFFFF"/>
+                                <TextBlock x:Name="PremiumKeyNote" Text="{DynamicResource premium.key.note}" Margin="0,3,0,0" FontSize="11.5"
+                                           TextWrapping="Wrap" Foreground="#9FC7C1"/>
+                            </StackPanel>
+                            <!-- the call: "Learn more" -->
+                            <Border Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" CornerRadius="16" Padding="13,6,12,7">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#45DCC9" Offset="0"/>
+                                        <GradientStop Color="#6CCB5F" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <TextBlock x:Name="PremiumKeyMore" Text="{DynamicResource premium.key.more}" FontSize="12.5" FontWeight="SemiBold" Foreground="#06211E"/>
+                            </Border>
+                        </Grid>
+                    </Button>
+
+                    <!-- Premium active (1.2, step 3 of the premium screen): the management block, in the key's place and look,
+                         where PRO is active (Update-GuardianOffer). "PRO ACTIVATED" and what is known of the subscription;
+                         the 24/7 watch's live state (started by the app itself while PRO is active; read, never assumed); "Safe drivers -
+                         active"; "Manage subscription" and "Cancel subscription" are placeholders (no payment is wired) -->
+                    <Border x:Name="PremiumManage" Grid.Column="1" Margin="10,0,0,0" Visibility="Collapsed">
+                        <Grid>
+                            <Border CornerRadius="12" Background="#0E2B29">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#3FD7C5" BlurRadius="24" ShadowDepth="0" Opacity="0.26"/>
+                                </Border.Effect>
+                            </Border>
+                            <Border CornerRadius="12">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#17191B" Offset="0"/>
+                                        <GradientStop Color="#102A29" Offset="0.4"/>
+                                        <GradientStop Color="#0E4642" Offset="0.78"/>
+                                        <GradientStop Color="#125C4C" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Border CornerRadius="12" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#12FFFFFF" Offset="0"/>
+                                        <GradientStop Color="#00FFFFFF" Offset="0.5"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Border CornerRadius="12" BorderThickness="1" IsHitTestVisible="False">
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#D03FD7C5" Offset="0"/>
+                                        <GradientStop Color="#383FD7C5" Offset="0.5"/>
+                                        <GradientStop Color="#D06CCB5F" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+                            </Border>
+                            <Grid Margin="14,12,16,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="64" Margin="0,0,14,0" VerticalAlignment="Center">
+                                    <Ellipse Width="72" Height="72" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                        <Ellipse.Fill>
+                                            <RadialGradientBrush>
+                                                <GradientStop Color="#503FD7C5" Offset="0"/>
+                                                <GradientStop Color="#183FD7C5" Offset="0.55"/>
+                                                <GradientStop Color="#003FD7C5" Offset="1"/>
+                                            </RadialGradientBrush>
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+                                    <Image x:Name="PremiumManageImage" Height="80" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Grid>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <Border HorizontalAlignment="Left" CornerRadius="9" Padding="7,2,9,3" Background="#1F3FD7C5" BorderBrush="#6E3FD7C5" BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="9.5" Margin="0,0,5,0" Foreground="{StaticResource PremiumBrush}"/>
+                                            <TextBlock x:Name="PremiumManageBadge" Text="{DynamicResource premium.manage.badge}" FontSize="9.5" FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" Foreground="#C9F6EF"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock x:Name="PremiumManageLine" Margin="0,5,0,0" FontSize="12" TextWrapping="Wrap" Foreground="#9FC7C1"/>
+
+                                    <!-- The watch, 24/7 while PRO is active - its start with Windows registered by itself (one UAC,
+                                         premium\GuardianConsent.ps1), no start / stop button: "on" only where the Task Scheduler has
+                                         it. Not on: "Turn on 24/7 protection" makes the same call (Invoke-GuardianScheduleRegister) -->
+                                    <Grid Margin="0,9,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Ellipse x:Name="PremiumMonitorDot" Width="8" Height="8" Margin="5,0,13,0" VerticalAlignment="Center" Fill="#3FD7C5"/>
+                                        <TextBlock x:Name="PremiumMonitorStatus" Grid.Column="1" FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#E6F2F0"/>
+                                        <Button x:Name="PremiumScheduleButton" Grid.Row="1" Grid.Column="1" Margin="0,7,0,0" HorizontalAlignment="Left"
+                                                Cursor="Hand" FocusVisualStyle="{x:Null}" Visibility="Collapsed">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Grid>
+                                                        <Border CornerRadius="8">
+                                                            <Border.Background>
+                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                    <GradientStop Color="#45DCC9" Offset="0"/>
+                                                                    <GradientStop Color="#6CCB5F" Offset="1"/>
+                                                                </LinearGradientBrush>
+                                                            </Border.Background>
+                                                        </Border>
+                                                        <Border x:Name="Shine" CornerRadius="8" Background="#FFFFFF" Opacity="0"/>
+                                                        <ContentPresenter Margin="12,5,12,6"/>
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.1"/></Trigger>
+                                                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.1"/></Trigger>
+                                                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.18"/></Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xEA18;" Style="{StaticResource IconText}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="#06211E"/>
+                                                <TextBlock Text="{DynamicResource premium.manage.enableButton}" FontSize="12" FontWeight="SemiBold" Foreground="#06211E"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- Safe drivers: part of PRO, active while it is -->
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Border Width="18" Height="18" CornerRadius="9" Background="#263FD7C5" Margin="0,0,8,0">
+                                            <TextBlock Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="9.5" HorizontalAlignment="Center" Foreground="{StaticResource PremiumBrush}"/>
+                                        </Border>
+                                        <TextBlock x:Name="PremiumDriversStatus" Text="{DynamicResource premium.manage.drivers}" FontSize="12.5" VerticalAlignment="Center" Foreground="#E6F2F0"/>
+                                    </StackPanel>
+
+                                    <!-- the subscription: placeholders until payment is wired -->
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="PremiumManageButton" Padding="12,5" FontSize="12" FontWeight="SemiBold" Foreground="#C9F6EF"
+                                                Background="#1F3FD7C5" BorderBrush="#9F3FD7C5">
+                                            <TextBlock Text="{DynamicResource premium.manage.manageButton}"/>
+                                        </Button>
+                                        <Button x:Name="PremiumCancelLink" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand"
+                                                FocusVisualStyle="{x:Null}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <TextBlock x:Name="Text" Text="{DynamicResource premium.manage.cancelLink}" FontSize="11.5" Foreground="#7F9C98"/>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Text" Property="TextDecorations" Value="Underline"/>
+                                                            <Setter TargetName="Text" Property="Foreground" Value="#A9C3BF"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                                            <Setter TargetName="Text" Property="TextDecorations" Value="Underline"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
 
                 <UniformGrid Columns="3">
                     <Button x:Name="FilterCritical" Tag="Critical" Style="{StaticResource FilterButton}" Margin="0,0,6,0"
@@ -794,6 +1085,26 @@
                 </Grid>
 
                 <StackPanel Grid.Row="2">
+                <!-- A stop was not confirmed: fixes wait for a restart (src\fixes\Fixes.ps1: Update-FixBlockedPanel) -->
+                <Border x:Name="FixBlockedPanel" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8" Visibility="Collapsed"
+                        BorderBrush="{StaticResource WarningBrush}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE7BA;" Style="{StaticResource IconText}" FontSize="18" VerticalAlignment="Top" Margin="0,2,12,0"
+                                   Foreground="{StaticResource WarningBrush}"/>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{DynamicResource fix.block.title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{DynamicResource fix.block.text}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <Button x:Name="FixBlockedRestart" Style="{StaticResource AccentButton}" HorizontalAlignment="Left" Margin="0,10,0,0">
+                                <TextBlock Text="{DynamicResource fix.block.restart}"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
                 <!-- Before / after of the last fix or "Fix all safe issues" (Set-FixCompare / Update-FixCompare) -->
                 <Border x:Name="FixCompare" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8" Visibility="Collapsed">
                     <Grid>
@@ -816,10 +1127,43 @@
                         </Button>
                     </Grid>
                 </Border>
+                <!-- The safe fixes one by one: tick what to apply, "Fix selected (N)" runs only those (Update-SafeFixesPanel) -->
+                <Border x:Name="SafeFixesPanel" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8" Visibility="Collapsed">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource batch.selectTitle}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <CheckBox x:Name="SafeFixesAll" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <TextBlock x:Name="SafeFixesAllText"/>
+                            </CheckBox>
+                        </Grid>
+                        <TextBlock Text="{DynamicResource batch.selectText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
+                                   Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <StackPanel x:Name="SafeFixesList"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button x:Name="FixSelectedButton" Style="{StaticResource AccentButton}" IsEnabled="False"
+                                    ToolTip="{DynamicResource batch.fixSelectedTip}" ToolTipService.ShowOnDisabled="True">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE90F;" Style="{StaticResource IconText}" FontSize="13" Margin="0,0,8,0"/>
+                                    <TextBlock x:Name="FixSelectedText"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock x:Name="FixSelectedHint" Text="{DynamicResource batch.selectHint}" FontSize="12" Margin="0,4,0,0"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Visibility="Collapsed"/>
+                    </StackPanel>
+                </Border>
+
                 <!-- Fixes that are NOT in the safe batch (long, drop the network, need a choice): own buttons -->
                 <Border x:Name="DecidePanel" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8" Visibility="Collapsed">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource batch.decideTitle}" FontWeight="SemiBold"/>
+                        <!-- Reassurance: people saw this list and thought of reinstalling Windows -->
+                        <TextBlock x:Name="DecideCalm" Text="{DynamicResource batch.decideCalm}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Foreground="{StaticResource OKBrush}"/>
                         <TextBlock Text="{DynamicResource batch.decideText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"
                                    Foreground="{StaticResource TextSecondaryBrush}"/>
                         <WrapPanel x:Name="DecideButtons"/>
@@ -842,6 +1186,37 @@
                             <StackPanel x:Name="BatchResultList"/>
                         </StackPanel>
                     </Grid>
+                </Border>
+                <!-- Quick tools: one slim strip right above the results, shown once a scan of this PC has finished
+                     (Update-ToolsSection). One line until opened, then the tools as buttons; each still asks first. -->
+                <Border x:Name="ToolsSection" Style="{StaticResource Card}" Padding="6,4" Margin="0,0,0,8" Visibility="Collapsed">
+                    <StackPanel>
+                        <Button x:Name="ToolsToggle" Style="{StaticResource GhostButton}" Padding="8,6" HorizontalContentAlignment="Stretch">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="&#xE90F;" Style="{StaticResource IconText}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock Grid.Column="1" Text="{DynamicResource tools.title}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextBrush}"/>
+                                <TextBlock Grid.Column="2" Text="{DynamicResource tools.strip}" FontSize="12" Margin="12,0,12,0" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <TextBlock x:Name="ToolsToggleText" Grid.Column="3" Text="{DynamicResource tools.show}" FontSize="12" VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="ToolsChevron" Grid.Column="4" Text="&#xE70D;" Style="{StaticResource IconText}" VerticalAlignment="Center"
+                                           FontSize="11" RenderTransformOrigin="0.5,0.5"/>
+                            </Grid>
+                        </Button>
+                        <StackPanel x:Name="ToolsPanel" Visibility="Collapsed" Margin="8,4,8,6">
+                            <TextBlock Text="{DynamicResource tools.hint}" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextTertiaryBrush}" Margin="0,0,0,8"/>
+                            <WrapPanel x:Name="ToolsList" ItemWidth="330"/>      <!-- ItemWidth follows the width: Update-ToolsGrid -->
+                        </StackPanel>
+                    </StackPanel>
                 </Border>
                 <!-- Result of the last Quick tools fix (Set-ToolsResult); stays until the next fix or scan -->
                 <Border x:Name="ToolsResult" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8" Visibility="Collapsed">
@@ -886,6 +1261,55 @@
                                    Foreground="{StaticResource TextSecondaryBrush}" Margin="10,0,0,0"/>
                         <ProgressBar x:Name="FixBannerProgress" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Maximum="100" Margin="0,8,0,0"/>
                     </Grid>
+                </Border>
+
+                <!-- Drivers: a step of its own after the scan (src\drivers\DriverStep.ps1: Update-DriversSection). Not part of
+                     the scan: "Check driver updates" asks the official Windows Update, with its own progress; what it finds are
+                     Info cards in this block (their install buttons included). Shown once a scan of THIS PC has finished. -->
+                <Border x:Name="DriversSection" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8" Visibility="Collapsed">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <!-- the block's icon: assets\drivers.png when it is there (Set-DriversIcon), else this glyph -->
+                            <Border x:Name="DriversIconHost" Width="36" Height="36" CornerRadius="8" Background="{StaticResource InfoSoftBrush}"
+                                    VerticalAlignment="Top" Margin="0,0,12,0">
+                                <Grid>
+                                    <Image x:Name="DriversIconImage" Width="24" Height="24" Stretch="Uniform" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="DriversIconGlyph" Text="&#xE772;" Style="{StaticResource IconText}" FontSize="18"
+                                               Foreground="{StaticResource InfoBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{DynamicResource driverStep.title}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="DriversText" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                                           Foreground="{StaticResource TextSecondaryBrush}"/>
+                            </StackPanel>
+                            <Button x:Name="DriversCheckButton" Grid.Column="2" Style="{StaticResource AccentButton}" VerticalAlignment="Top" Margin="12,0,0,0"
+                                    ToolTip="{DynamicResource driverStep.checkTip}" ToolTipService.ShowOnDisabled="True">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE895;" Style="{StaticResource IconText}" FontSize="13" Margin="0,0,8,0"/>
+                                    <TextBlock x:Name="DriversCheckText"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <!-- this step's own progress, separate from the scan's -->
+                        <StackPanel x:Name="DriversProgressArea" Visibility="Collapsed" Margin="48,10,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="DriversProgressText" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <TextBlock x:Name="DriversPercentText" Grid.Column="1" FontSize="12" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                            </Grid>
+                            <ProgressBar x:Name="DriversProgress" Maximum="100" Margin="0,6,0,0"/>
+                        </StackPanel>
+                        <StackPanel x:Name="DriversCards" Margin="0,10,0,0"/>
+                    </StackPanel>
                 </Border>
                 </StackPanel>
 

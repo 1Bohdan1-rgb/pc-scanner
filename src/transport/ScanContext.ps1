@@ -58,3 +58,16 @@ function Test-FixesAllowed {
     param($Context = (Get-ActiveScanContext))
     Test-ScanIsThisPc -Context $Context
 }
+
+# Did the scan these cards come from run with Administrator rights? (No scan: this process.)
+function Test-ScanHadRights {
+    $context = Get-ActiveScanContext
+    if ($context -and $context.PSObject.Properties['Elevated'] -and $null -ne $context.Elevated) { return [bool]$context.Elevated }
+    [bool](Test-IsAdmin)
+}
+
+# A text that blames missing rights has a twin "<key>Elevated" that does not: with the rights there they were not the reason.
+function Get-RightsTextKey {
+    param([Parameter(Mandatory)][string]$Key, [bool]$HadRights = (Test-ScanHadRights))
+    if ($HadRights) { "${Key}Elevated" } else { $Key }
+}

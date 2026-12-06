@@ -1,9 +1,14 @@
 ﻿<#
     REAL check: Performance. Read-only. Facts: Get-PerformanceFacts (Performance.Collect.ps1).
     Limits: src\config\thresholds.json, section "performance". The same in the Home and Work profile.
-      perf-1-uptime    not restarted for more than uptimeWarningDays (7)            Warning
-      perf-2-ram       memory in use > ramWarningPercent (85) / ramCriticalPercent (95)  Warning / Critical
-      perf-3-cpu       average CPU over a few seconds > cpuWarningPercent (85)     Warning
+      perf-1-uptime    not restarted for more than uptimeWarningDays (7)            Warning; but switched on with Fast
+                       Startup within uptimeWarningDays (Kernel-Boot 27 "hybrid boot" after the last full start) = Info:
+                       a shut down with Fast Startup does not reset the counter, the PC was not left running
+      perf-2-ram       memory in use > ramWarningPercent (85) / ramCriticalPercent (95): one measurement during the
+                       scan = Info ("right now, may be temporary"). Warning ("high" / "full") only when Windows itself
+                       reported running low on memory (Resource-Exhaustion-Detector 2004) in the last
+                       lowMemoryEventDays (7): then it is a repeating problem. Never Critical
+      perf-3-cpu       average CPU over a few seconds > cpuWarningPercent (85)     Info: one measurement, may be temporary
       perf-4-startup   more than startupWarningCount (25) enabled startup items, Store apps included    Warning
       perf-5-power     "Power saver" on a laptop that is plugged in               Info
       perf-6-pagefile  page file off or tiny on a PC with <= smallRamGB (8) RAM   Warning
@@ -20,6 +25,7 @@ $script:PerfLimits = @{
     StartupWarning  = Get-Threshold 'performance.startupWarningCount'
     SmallRamGB      = Get-Threshold 'performance.smallRamGB'
     MinPagefileMB   = Get-Threshold 'performance.minPagefileMB'
+    LowMemoryDays   = Get-Threshold 'performance.lowMemoryEventDays'
 }
 $script:PowerSaverGuid = 'a1841308-3541-4fab-bc81-f71556f20b4a'
 
@@ -72,9 +78,14 @@ function ConvertTo-PerformanceResults {
     if ($Facts.BootTime) {
         $days = ($Facts.Now - $Facts.BootTime).TotalDays
         $long = $days -gt $l.UptimeDays
-        & $new 'perf-1-uptime' $(if ($long) { 'Warning' } else { 'OK' }) $(if ($long) { 'perfUptimeLong' } else { 'perfUptimeOK' }) $cmd.Uptime `
+        # Fast Startup: switched on again (hybrid boot) after the last full start, recently = not a PC left running
+        $fastBoot = if ($Facts.PSObject.Properties['LastFastBoot'] -and $Facts.LastFastBoot -is [datetime]) { $Facts.LastFastBoot } else { $null }
+        $poweredOnRecently = $fastBoot -and $fastBoot -gt $Facts.BootTime -and ($Facts.Now - $fastBoot).TotalDays -le $l.UptimeDays
+        $severity, $key = if (-not $long) { 'OK', 'perfUptimeOK' } elseif ($poweredOnRecently) { 'Info', 'perfUptimeFastStartup' } else { 'Warning', 'perfUptimeLong' }
+        & $new 'perf-1-uptime' $severity $key $cmd.Uptime `
             @{
                 days = [double][math]::Round($days, 1); boot = $Facts.BootTime.ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture)
+                poweredOn = $(if ($fastBoot) { $fastBoot.ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) } else { '' })
                 fast = $(if ($fast -eq 'on') { '@perf.fastOn' } elseif ($fast) { '@perf.fastOff' } else { '@perf.fastUnknown' })
             }
     }
@@ -84,8 +95,12 @@ function ConvertTo-PerformanceResults {
     if ($Facts.MemoryKB -gt 0) {
         $usedPct = 100 * ($Facts.MemoryKB - $Facts.FreeKB) / $Facts.MemoryKB
         $key = if ($usedPct -gt $l.RamCritical) { 'perfRamCritical' } elseif ($usedPct -gt $l.RamWarning) { 'perfRamHigh' } else { 'perfRamOK' }
+        # one measurement is a moment: a Warning only when Windows also reported running low on memory recently
+        $lowMemory = if ($Facts.PSObject.Properties['LowMemoryEvents'] -and $null -ne $Facts.LowMemoryEvents) { [int]$Facts.LowMemoryEvents } else { $null }
+        if ($key -ne 'perfRamOK' -and -not ($lowMemory -gt 0)) { $key = 'perfRamBusyNow' }
         $script:PerfShown.Memory = @($Facts.TopMemory)
-        & $new 'perf-2-ram' (@{ perfRamCritical = 'Critical'; perfRamHigh = 'Warning'; perfRamOK = 'OK' }[$key]) $key $cmd.Memory @{
+        & $new 'perf-2-ram' (@{ perfRamCritical = 'Warning'; perfRamHigh = 'Warning'; perfRamBusyNow = 'Info'; perfRamOK = 'OK' }[$key]) $key $cmd.Memory @{
+            lowMemory = $(if ($null -ne $lowMemory) { [double]$lowMemory } else { '@perf.lowMemoryUnknown' })
             total  = [double][math]::Round($Facts.MemoryKB / 1MB, 1)
             used   = [double][math]::Round(($Facts.MemoryKB - $Facts.FreeKB) / 1MB, 1)
             pct    = [double][math]::Round($usedPct)
@@ -100,7 +115,8 @@ function ConvertTo-PerformanceResults {
     elseif ($null -ne $Facts.CpuPercent) {
         $busy = $Facts.CpuPercent -gt $l.CpuWarning
         $script:PerfShown.Cpu = @($Facts.TopCpu)
-        & $new 'perf-3-cpu' $(if ($busy) { 'Warning' } else { 'OK' }) $(if ($busy) { 'perfCpuHigh' } else { 'perfCpuOK' }) $cmd.Cpu `
+        # a few seconds during the scan: an update or a virus scan may be running right now - Info, never a Warning
+        & $new 'perf-3-cpu' $(if ($busy) { 'Info' } else { 'OK' }) $(if ($busy) { 'perfCpuHigh' } else { 'perfCpuOK' }) $cmd.Cpu `
             @{ avg = [double]$Facts.CpuPercent; top = [scriptblock]::Create('Format-PerfList -Kind Cpu') }
     }
 
@@ -136,7 +152,7 @@ function ConvertTo-PerformanceResults {
     if ($Facts.Temp) {
         & $new 'perf-7-temp' 'Info' 'perfTemp' $cmd.Temp @{
             size    = [scriptblock]::Create('Format-CleanupSize -Bytes {0}' -f [long]$Facts.Temp.Bytes)     # "850 MB" / "2.5 GB" in the current language
-            partial = $(if ($Facts.Temp.Partial) { '@perf.partial' } else { '' })
+            partial = $(if (-not $Facts.Temp.Partial) { '' } elseif ($Facts.Temp.Denied) { '@' + (Get-RightsTextKey 'perf.partial') } else { '@perf.partialElevated' })
             drive   = $(if ($Facts.SystemDrive) { $Facts.SystemDrive } else { $env:SystemDrive })
         }
     }

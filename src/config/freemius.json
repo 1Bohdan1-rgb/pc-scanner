@@ -1,0 +1,10 @@
+﻿{
+  "_comment": "Freemius (licence activation and the payment page, 1.2 steps 4a/4b; src\\premium\\Freemius.ps1): the product's own values, from the Freemius dashboard. productId and planId (digits): the plan with the 7-day trial. publicKey: the product's PUBLIC key (Settings > Keys) - public by design. checkoutTrial: what 'Try 7 days free' opens (free = no payment method asked); checkoutTrialSpare: kept for later (paid = the trial with a payment method), not used by the button. environment: production. Sandbox (sandboxToken, sandboxTimestamp, environment = sandbox) only in src\\config\\freemius.local.json on the owner's own PC (gitignored, never released; tools\\New-FreemiusSandboxToken.ps1 makes the token). NEVER put the Secret Key anywhere - the app must not have it.",
+  "productId": "46355",
+  "planId": "82857",
+  "publicKey": "pk_9211c9b60f9f3b08b744c05a1faf3",
+  "checkoutTrial": "free",
+  "checkoutTrialSpare": "paid",
+  "environment": "production",
+  "apiBase": "https://api.freemius.com/v1"
+}

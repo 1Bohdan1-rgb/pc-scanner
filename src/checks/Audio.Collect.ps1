@@ -141,9 +141,10 @@ function Get-AudioFacts {
             try { $s = Get-Service -Name $name -ErrorAction Stop; [pscustomobject]@{ Name = $name; Status = [string]$s.Status; StartType = [string]$s.StartType } }
             catch { [pscustomobject]@{ Name = $name; Status = 'Missing'; StartType = $null } }
         })
-    try { $facts.Endpoints = @(Get-AudioEndpoints) } catch { $facts.Errors['devices'] = $_.Exception.Message }
-    try { $facts.Cameras = @(Get-CameraDevices) } catch { $facts.Errors['camera'] = $_.Exception.Message }
+    # error texts can hold a path with the user name (a failed Add-Type names its file in %TEMP%): hidden, as in the other checks
+    try { $facts.Endpoints = @(Get-AudioEndpoints) } catch { $facts.Errors['devices'] = Hide-UserText $_.Exception.Message }
+    try { $facts.Cameras = @(Get-CameraDevices) } catch { $facts.Errors['camera'] = Hide-UserText $_.Exception.Message }
     try { $user = Get-SignedInUser; $facts.Camera = Get-CapabilityConsent -Capability webcam -User $user; $facts.Microphone = Get-CapabilityConsent -Capability microphone -User $user }
-    catch { $facts.Errors['privacy'] = $_.Exception.Message }
+    catch { $facts.Errors['privacy'] = Hide-UserText $_.Exception.Message }
     return $facts
 }
